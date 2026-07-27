@@ -1,0 +1,9 @@
+{{ define "content" }}
+<h1>What I'm doing now</h1>
+<small>Updated {{ .Post.Date.Format "January 2, 2006" }}</small>
+<article>
+  <section>
+    {{ .Post.Body }}
+  </section>
+</article>
+{{ end }}

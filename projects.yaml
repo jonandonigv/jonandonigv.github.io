@@ -1,0 +1,7 @@
+projects:
+  - title: "Portfolio Site"
+    description: "This very website — a server-rendered Go app with a markdown-driven blog, built with html/template and htmx."
+    stack: [go, htmx, pico-css]
+    repo: "https://github.com/jonandonigv/portfolio-site"
+    featured: true
+    series: building-this-site

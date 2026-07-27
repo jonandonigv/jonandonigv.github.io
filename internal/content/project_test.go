@@ -1,0 +1,70 @@
+package content
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+func TestLoadProjects(t *testing.T) {
+	t.Run("parses a valid projects file", func(t *testing.T) {
+		dir := t.TempDir()
+		path := filepath.Join(dir, "projects.yaml")
+		data := `projects:
+  - title: "Portfolio Site"
+    description: "This very website."
+    stack: [go, htmx]
+    repo: "https://github.com/jonandonigv/portfolio-site"
+    demo: "https://example.com"
+    featured: true
+    series: building-this-site
+  - title: "CLI Tool"
+    description: "A small tool."
+`
+		if err := os.WriteFile(path, []byte(data), 0o644); err != nil {
+			t.Fatal(err)
+		}
+
+		projects, err := LoadProjects(path)
+		if err != nil {
+			t.Fatalf("LoadProjects() error = %v", err)
+		}
+		if len(projects) != 2 {
+			t.Fatalf("len(projects) = %d, want 2", len(projects))
+		}
+		p := projects[0]
+		if p.Title != "Portfolio Site" || p.Description != "This very website." {
+			t.Errorf("unexpected project: %+v", p)
+		}
+		if len(p.Stack) != 2 || p.Stack[0] != "go" {
+			t.Errorf("Stack = %v", p.Stack)
+		}
+		if p.Repo == "" || p.Demo == "" || p.Series != "building-this-site" {
+			t.Errorf("links/series not parsed: %+v", p)
+		}
+		if !p.Featured {
+			t.Error("Featured = false, want true")
+		}
+		if projects[1].Featured {
+			t.Error("Featured defaults to false")
+		}
+	})
+
+	t.Run("missing file is an error", func(t *testing.T) {
+		if _, err := LoadProjects(filepath.Join(t.TempDir(), "nope.yaml")); err == nil {
+			t.Fatal("LoadProjects() error = nil, want error")
+		}
+	})
+
+	t.Run("project without title is an error", func(t *testing.T) {
+		dir := t.TempDir()
+		path := filepath.Join(dir, "projects.yaml")
+		data := "projects:\n  - description: no title here\n"
+		if err := os.WriteFile(path, []byte(data), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := LoadProjects(path); err == nil {
+			t.Fatal("LoadProjects() error = nil, want error")
+		}
+	})
+}

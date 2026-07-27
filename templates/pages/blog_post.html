@@ -1,0 +1,19 @@
+{{ define "content" }}
+<article>
+  <header>
+    <span class="badge badge-{{ .Post.Type }}">{{ .Post.Type }}</span>
+    <h1>{{ .Post.Title }}</h1>
+    <small>{{ .Post.Date.Format "January 2, 2006" }}</small>
+    {{ if .Post.Tags }}
+    <p>
+      {{ range .Post.Tags }}<span class="tag">#{{ . }}</span> {{ end }}
+    </p>
+    {{ end }}
+  </header>
+  {{ if .Nav }}{{ template "series_nav.html" .Nav }}{{ end }}
+  <section>
+    {{ .Post.Body }}
+  </section>
+  {{ if .Nav }}{{ template "series_nav.html" .Nav }}{{ end }}
+</article>
+{{ end }}

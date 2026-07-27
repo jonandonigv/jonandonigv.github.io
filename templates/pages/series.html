@@ -1,0 +1,12 @@
+{{ define "content" }}
+<h1>Series: {{ .Name }}</h1>
+<ol class="series-parts">
+  {{ range .Parts }}
+  <li>
+    <a href="{{ .URL }}">{{ .Title }}</a>
+    <small>{{ .Date.Format "Jan 2, 2006" }}</small>
+    {{ if .Summary }}<p>{{ .Summary }}</p>{{ end }}
+  </li>
+  {{ end }}
+</ol>
+{{ end }}

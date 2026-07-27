@@ -1,0 +1,10 @@
+<aside class="series-nav">
+  <p>
+    Part {{ .Part }} of {{ .Total }} in
+    <a href="/blog/series/{{ .Series }}">{{ .Series }}</a>
+  </p>
+  <nav>
+    {{ if .HasPrev }}{{ with .Prev }}<a href="{{ .URL }}" rel="prev">&larr; {{ .Title }}</a>{{ end }}{{ end }}
+    {{ if .HasNext }}{{ with .Next }}<a href="{{ .URL }}" rel="next">{{ .Title }} &rarr;</a>{{ end }}{{ end }}
+  </nav>
+</aside>

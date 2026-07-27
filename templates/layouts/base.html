@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ .Title }} — Jon Andoni</title>
+  <link rel="stylesheet" href="/static/css/pico.min.css">
+  <link rel="stylesheet" href="/static/css/custom.css">
+  <script src="/static/js/htmx.min.js" defer></script>
+</head>
+<body>
+  <header class="container">
+    <nav>
+      <ul>
+        <li><strong><a href="/" class="contrast">Jon Andoni</a></strong></li>
+      </ul>
+      <ul>
+        <li><a href="/projects">Projects</a></li>
+        <li><a href="/blog">Blog</a></li>
+        <li><a href="/now">Now</a></li>
+      </ul>
+    </nav>
+  </header>
+  <main class="container">
+    {{ template "content" . }}
+  </main>
+  <footer class="container">
+    <small>Built with Go, html/template &amp; htmx.</small>
+  </footer>
+</body>
+</html>
