@@ -1,18 +1,346 @@
-/* Custom overrides on top of Pico CSS. */
+/* Brutalist-editorial theme.
+ *
+ * Inspired by the NOW-page concept in design/ (heavy condensed display type,
+ * monospace labels and body copy, serif accents, warm paper background with
+ * a single teal accent). Implemented as Pico variable overrides plus a small
+ * set of custom classes, so Pico's responsive grid and dark-mode machinery
+ * keep working underneath.
+ *
+ * Type system (all system stacks — no webfonts, no network dependency):
+ *   --font-display  heavy condensed, for heroes / headings / brand
+ *   --font-mono     labels, eyebrows, body copy
+ *   --font-serif    post and project titles
+ */
+
+:root {
+  --paper: #faf8f3;
+  --ink: #16130e;
+  --muted: #6f6a5e;
+  --line: #e3ddd0;
+  --accent: #0c8a5f;
+  --code-bg: #efe9dc;
+
+  --font-display: "HelveticaNeue-CondensedBold", "Arial Narrow", "Liberation Sans Narrow", "Franklin Gothic Medium", "Franklin Gothic", Impact, Haettenschweiler, "DejaVu Sans Condensed", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --font-serif: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif;
+
+  color-scheme: light;
+
+  /* Pico overrides (light). */
+  --pico-background-color: var(--paper);
+  --pico-color: var(--ink);
+  --pico-font-family: var(--font-mono);
+  --pico-line-height: 1.6;
+  --pico-muted-color: var(--muted);
+  --pico-muted-border-color: var(--line);
+  --pico-border-color: var(--line);
+  --pico-primary: var(--ink);
+  --pico-primary-hover: var(--ink);
+  --pico-primary-underline: var(--muted);
+  --pico-primary-hover-underline: var(--ink);
+  --pico-card-background-color: transparent;
+  --pico-code-background-color: var(--code-bg);
+  --pico-code-color: var(--ink);
+  --pico-blockquote-border-color: var(--ink);
+}
+
+@media only screen and (prefers-color-scheme: dark) {
+  /* Same specificity as Pico's auto-dark rule, loaded later so it wins. */
+  :root:not([data-theme="light"]) {
+    --paper: #161310;
+    --ink: #f2ede1;
+    --muted: #a39c8b;
+    --line: #2e2a22;
+    --accent: #2fbf8f;
+    --code-bg: #221e17;
+
+    color-scheme: dark;
+
+    --pico-background-color: var(--paper);
+    --pico-color: var(--ink);
+    --pico-muted-color: var(--muted);
+    --pico-muted-border-color: var(--line);
+    --pico-border-color: var(--line);
+    --pico-primary: var(--ink);
+    --pico-primary-hover: var(--ink);
+    --pico-primary-underline: var(--muted);
+    --pico-primary-hover-underline: var(--ink);
+    --pico-code-background-color: var(--code-bg);
+    --pico-code-color: var(--ink);
+    --pico-blockquote-border-color: var(--ink);
+  }
+}
+
+:root[data-theme="dark"] {
+  --paper: #161310;
+  --ink: #f2ede1;
+  --muted: #a39c8b;
+  --line: #2e2a22;
+  --accent: #2fbf8f;
+  --code-bg: #221e17;
+
+  color-scheme: dark;
+
+  --pico-background-color: var(--paper);
+  --pico-color: var(--ink);
+  --pico-muted-color: var(--muted);
+  --pico-muted-border-color: var(--line);
+  --pico-border-color: var(--line);
+  --pico-primary: var(--ink);
+  --pico-primary-hover: var(--ink);
+  --pico-primary-underline: var(--muted);
+  --pico-primary-hover-underline: var(--ink);
+  --pico-code-background-color: var(--code-bg);
+  --pico-code-color: var(--ink);
+  --pico-blockquote-border-color: var(--ink);
+}
+
+::selection {
+  background: var(--accent);
+  color: #fff;
+}
+
+/* Narrower measure than Pico's default container, closer to the concept. */
+.container {
+  max-width: 68rem;
+}
+
+/* ---- Header / nav ---- */
+
+.site-header {
+  border-bottom: 1px solid var(--line);
+}
+
+.brand {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-stretch: condensed;
+  font-size: 1.4rem;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+}
+
+.site-links a {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  text-decoration: none;
+  --pico-color: var(--muted);
+}
+
+.site-links a:hover {
+  --pico-color: var(--ink);
+}
+
+/* ---- Hero / headings ---- */
+
+.page-hero {
+  padding: 3rem 0 2.5rem;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 2.5rem;
+}
+
+.eyebrow {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--muted);
+  margin-bottom: 1rem;
+}
+
+.display {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-stretch: condensed;
+  text-transform: uppercase;
+  line-height: 0.92;
+  letter-spacing: 0;
+  font-size: clamp(3.25rem, 9vw + 1rem, 8rem);
+  margin: 0 0 1.25rem;
+  color: var(--ink);
+}
+
+.lede {
+  font-size: 0.95rem;
+  color: var(--ink);
+  max-width: 62ch;
+  margin-bottom: 0;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-stretch: condensed;
+  line-height: 1.05;
+  color: var(--ink);
+}
+
+.section-label {
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  font-size: 1.75rem;
+}
+
+.section-label::before {
+  content: "";
+  display: inline-block;
+  width: 0.45em;
+  height: 0.45em;
+  border-radius: 50%;
+  background: var(--accent);
+  margin-right: 0.6rem;
+}
+
+/* ---- Post body (converted markdown) ---- */
+
+.post-body {
+  max-width: 68ch;
+}
+
+.post-body h2 {
+  text-transform: uppercase;
+  margin-top: 2.5rem;
+}
+
+/* ---- Cards: flat editorial items, no Pico card chrome ---- */
+
+article,
+article > header,
+article > footer {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  margin: 0;
+  padding: 0;
+}
+
+.post-card {
+  border-left: 2px solid var(--ink);
+  padding-left: 1.25rem;
+  margin-bottom: 2.5rem;
+}
+
+.post-card .eyebrow {
+  margin-bottom: 0.5rem;
+}
+
+.post-card-title {
+  font-family: var(--font-serif);
+  font-weight: 700;
+  font-stretch: normal;
+  font-size: 1.35rem;
+  line-height: 1.25;
+  margin-bottom: 0.5rem;
+}
+
+.post-card-title a {
+  text-decoration: none;
+}
+
+.post-card-title a:hover {
+  text-decoration: underline;
+}
+
+.post-card-summary,
+.project-card-desc,
+.now-card p {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.post-card-summary {
+  margin-bottom: 0;
+}
+
+.project-card-desc,
+.now-card p {
+  margin-bottom: 1rem;
+}
+
+.project-card,
+.now-card {
+  border-left: 2px solid var(--ink);
+  padding-left: 1.25rem;
+}
+
+.project-card h3 {
+  font-family: var(--font-serif);
+  font-weight: 700;
+  font-stretch: normal;
+  font-size: 1.3rem;
+  line-height: 1.25;
+}
+
+.project-card footer a {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+/* ---- Home: 3-column overview (Now / Featured / Recent) ---- */
+
+.home-columns {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 2.5rem;
+  align-items: start;
+  margin-top: 0.5rem;
+}
+
+@media (min-width: 768px) {
+  .home-columns {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0 2rem;
+  }
+
+  /* Visual "|" separation between the three columns. */
+  .home-col + .home-col {
+    border-left: 1px solid var(--line);
+    padding-left: 2rem;
+  }
+
+  /* Column headings are narrower than page headings — keep them on one line. */
+  .home-col .section-label {
+    font-size: 1.25rem;
+    white-space: nowrap;
+  }
+}
+
+.home-col {
+  min-width: 0;
+}
+
+.home-col-stack {
+  display: grid;
+  gap: 1.5rem;
+  /* Mirror the trailing space of the recent-posts list (.post-card
+     margin-bottom) so both "All …" links sit the same distance below
+     their last card. */
+  margin-bottom: 2.5rem;
+}
+
+.home-more {
+  margin-bottom: 0;
+}
+
+/* ---- Badges, tags, filters ---- */
 
 .badge {
   display: inline-block;
-  padding: 0.1rem 0.5rem;
-  border-radius: 0.25rem;
-  font-size: 0.75rem;
-  font-weight: 600;
+  padding: 0.15rem 0.5rem;
+  border: 1px solid var(--ink);
+  border-radius: 2px;
+  font-size: 0.68rem;
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.1em;
+  color: var(--ink);
 }
-
-.badge-deepdive { background-color: #6d28d9; color: #fff; }
-.badge-project  { background-color: #0369a1; color: #fff; }
-.badge-now      { background-color: #b45309; color: #fff; }
 
 .tag {
   font-size: 0.8rem;
@@ -22,36 +350,48 @@
 .filters {
   display: flex;
   gap: 0.5rem;
-  margin-bottom: 1.5rem;
+  margin-bottom: 2rem;
 }
 
 .filters a {
   padding: 0.25rem 0.75rem;
   border: 1px solid var(--pico-muted-border-color);
-  border-radius: 0.375rem;
+  border-radius: 2px;
   text-decoration: none;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
 }
 
 .filters a[aria-current="true"] {
-  background-color: var(--pico-primary-background);
-  border-color: var(--pico-primary-background);
-  color: var(--pico-primary-inverse);
+  background-color: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
 }
 
+/* ---- Series navigation ---- */
+
 .series-nav {
-  padding: 1rem;
-  margin: 1.5rem 0;
+  padding: 1rem 1.25rem;
+  margin: 2rem 0;
   border: 1px solid var(--pico-muted-border-color);
-  border-radius: 0.375rem;
+  border-radius: 2px;
+  font-size: 0.85rem;
 }
 
 .series-nav nav {
   display: flex;
   justify-content: space-between;
+  gap: 1rem;
 }
 
-.post-card header {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
+/* ---- Footer ---- */
+
+.site-footer {
+  border-top: 1px solid var(--line);
+  margin-top: 4rem;
+  padding-top: 1.5rem;
+  padding-bottom: 1.5rem;
+  font-size: 0.8rem;
+  color: var(--muted);
 }

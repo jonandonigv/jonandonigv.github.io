@@ -1,0 +1,10 @@
+<div id="blog-filters" class="filters" role="group" hx-swap-oob="true">
+  <a href="/blog" {{ if not .Filter }}aria-current="true"{{ end }}
+     hx-get="/blog" hx-target="#post-list" hx-swap="outerHTML" hx-push-url="true">All</a>
+  <a href="/blog?type=deepdive" {{ if eq .Filter "deepdive" }}aria-current="true"{{ end }}
+     hx-get="/blog?type=deepdive" hx-target="#post-list" hx-swap="outerHTML" hx-push-url="true">Deepdives</a>
+  <a href="/blog?type=project" {{ if eq .Filter "project" }}aria-current="true"{{ end }}
+     hx-get="/blog?type=project" hx-target="#post-list" hx-swap="outerHTML" hx-push-url="true">Projects</a>
+  <a href="/blog?type=now" {{ if eq .Filter "now" }}aria-current="true"{{ end }}
+     hx-get="/blog?type=now" hx-target="#post-list" hx-swap="outerHTML" hx-push-url="true">Now</a>
+</div>

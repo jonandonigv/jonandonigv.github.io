@@ -74,7 +74,7 @@ func (s *Server) home(w http.ResponseWriter, r *http.Request) {
 	s.render(w, http.StatusOK, "home.html", map[string]any{
 		"Title":    "Home",
 		"Featured": featured,
-		"Posts":    s.index.Recent(5),
+		"Posts":    s.index.Recent(4),
 		"Now":      now,
 		"HasNow":   hasNow,
 	})
@@ -104,7 +104,7 @@ func (s *Server) blogList(w http.ResponseWriter, r *http.Request) {
 		"Filter": filter,
 	}
 	if isHX(r) {
-		s.renderPartial(w, http.StatusOK, "post_list.html", data)
+		s.renderPartial(w, http.StatusOK, "blog_list_fragment.html", data)
 		return
 	}
 	s.render(w, http.StatusOK, "blog_list.html", data)

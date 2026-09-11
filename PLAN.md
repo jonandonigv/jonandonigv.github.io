@@ -204,11 +204,13 @@ Work through these in order; each phase ends in a runnable site.
 - [ ] Test with JS disabled to confirm graceful degradation.
 
 ### Phase 6 — Styling & polish
-- [ ] Confirm CSS choice (Pico recommended) and set a theme via CSS custom properties in `custom.css` (accent color, fonts, max width).
-- [ ] Style: post cards, type badges (distinct color per type), code blocks (Chroma theme CSS), series nav box, project grid.
+- [x] Confirm CSS choice (Pico recommended) and set a theme via CSS custom properties in `custom.css` (accent color, fonts, max width).
+- [x] Style: post cards, type badges, series nav box, project grid. (Badges are monochrome bordered chips — matches the editorial concept; code blocks (Chroma theme CSS) still open.)
 - [ ] Syntax highlighting stylesheet (generate via `chroma` styles, pick one that matches the theme).
-- [ ] Dark mode: Pico ships one; make sure your custom variables respect it.
+- [x] Dark mode: Pico ships one; make sure your custom variables respect it. (Explicit dark palette in `custom.css`, mirrors Pico's `prefers-color-scheme` + `data-theme` selectors.)
 - [ ] Favicon + meta tags (Open Graph for link previews).
+
+Design inspiration (screenshots, exports) lives in `design/` — gitignored via `.gitignore`, never committed. The current theme implements the brutalist-editorial NOW-page concept from `design/` using system font stacks only (no webfonts): heavy condensed display, monospace labels/body, serif card titles.
 
 ### Phase 7 — Extras (optional, post-launch)
 - [ ] RSS feed (`/feed.xml`) — easy to generate from the post index.

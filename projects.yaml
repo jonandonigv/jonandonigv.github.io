@@ -5,3 +5,15 @@ projects:
     repo: "https://github.com/jonandonigv/portfolio-site"
     featured: true
     series: building-this-site
+
+  - title: "DistribKV"
+    description: "Distributed key-value store on a from-scratch Raft implementation in Go, leader election, log replication..."
+    stack: [go, Raft, gRPC]
+    repo: "https://github.com/jonandonigv/distribKV"
+    featured: true
+
+  - title: "RedProxy"
+    description: "Reverse proxy in Go: host/path routing, round-robin & least-conn load balancing, active health checks, per-route middleware, and Prometheus metrics."
+    stack: [go, net/http]
+    repo: "https://github.com/jonandonigv/redProxy"
+    featured: true
