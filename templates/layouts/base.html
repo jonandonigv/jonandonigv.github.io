@@ -5,16 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ .Title }} — Jon Andoni</title>
   <link rel="stylesheet" href="/static/css/pico.min.css">
-  <link rel="stylesheet" href="/static/css/custom.css">
+  <link rel="stylesheet" href="/static/css/custom.css?v=2">
   <script src="/static/js/htmx.min.js" defer></script>
 </head>
 <body>
-  <header class="container">
+  <header class="container site-header">
     <nav>
       <ul>
-        <li><strong><a href="/" class="contrast">Jon Andoni</a></strong></li>
+        <li><strong><a href="/" class="brand">Jon Andoni</a></strong></li>
       </ul>
-      <ul>
+      <ul class="site-links">
         <li><a href="/projects">Projects</a></li>
         <li><a href="/blog">Blog</a></li>
         <li><a href="/now">Now</a></li>
@@ -24,7 +24,7 @@
   <main class="container">
     {{ template "content" . }}
   </main>
-  <footer class="container">
+  <footer class="container site-footer">
     <small>Built with Go, html/template &amp; htmx.</small>
   </footer>
 </body>

@@ -242,6 +242,108 @@ func TestRoutes(t *testing.T) {
 	})
 }
 
+func TestEditorialStyling(t *testing.T) {
+	h := testServer(t, defaultBlogFiles(), defaultProjects())
+
+	t.Run("nav brand exposes styling hook", func(t *testing.T) {
+		rec := do(t, h, "GET", "/", nil)
+		if rec.Code != 200 {
+			t.Fatalf("GET / = %d, want 200", rec.Code)
+		}
+		if !strings.Contains(rec.Body.String(), `class="brand"`) {
+			t.Error("nav brand missing class=\"brand\" styling hook")
+		}
+	})
+
+	t.Run("home intro is an editorial hero", func(t *testing.T) {
+		rec := do(t, h, "GET", "/", nil)
+		if rec.Code != 200 {
+			t.Fatalf("GET / = %d, want 200", rec.Code)
+		}
+		body := rec.Body.String()
+		if !strings.Contains(body, `class="page-hero"`) {
+			t.Error("home intro missing page-hero block")
+		}
+		if !strings.Contains(body, `<h1 class="display">Jon Andoni</h1>`) {
+			t.Error("home intro missing display heading")
+		}
+	})
+
+	t.Run("now page has hero with eyebrow, display title and lede", func(t *testing.T) {
+		rec := do(t, h, "GET", "/now", nil)
+		if rec.Code != 200 {
+			t.Fatalf("GET /now = %d, want 200", rec.Code)
+		}
+		body := rec.Body.String()
+		for _, want := range []string{
+			`class="page-hero"`,
+			`class="eyebrow"`,
+			"Last updated",
+			"March 2026",
+			`<h1 class="display">March Now</h1>`,
+			`class="lede"`,
+			"summary of March Now",
+		} {
+			if !strings.Contains(body, want) {
+				t.Errorf("now page missing %q", want)
+			}
+		}
+	})
+
+	t.Run("blog list heading uses display style", func(t *testing.T) {
+		rec := do(t, h, "GET", "/blog", nil)
+		if rec.Code != 200 {
+			t.Fatalf("GET /blog = %d, want 200", rec.Code)
+		}
+		if !strings.Contains(rec.Body.String(), `<h1 class="display">Blog</h1>`) {
+			t.Error("blog list missing display heading")
+		}
+	})
+
+	t.Run("post page header has eyebrow and display title", func(t *testing.T) {
+		rec := do(t, h, "GET", "/blog/deepdive/http", nil)
+		if rec.Code != 200 {
+			t.Fatalf("GET /blog/deepdive/http = %d, want 200", rec.Code)
+		}
+		body := rec.Body.String()
+		if !strings.Contains(body, `class="eyebrow"`) {
+			t.Error("post page missing eyebrow")
+		}
+		if !strings.Contains(body, `<h1 class="display">HTTP Deepdive</h1>`) {
+			t.Error("post page missing display title")
+		}
+	})
+}
+
+func TestHomeThreeColumns(t *testing.T) {
+	h := testServer(t, defaultBlogFiles(), defaultProjects())
+
+	rec := do(t, h, "GET", "/", nil)
+	if rec.Code != 200 {
+		t.Fatalf("GET / = %d, want 200", rec.Code)
+	}
+	body := rec.Body.String()
+
+	if !strings.Contains(body, `class="home-columns"`) {
+		t.Error("home missing home-columns 3-column wrapper")
+	}
+	for _, want := range []string{`class="home-col home-col-now"`, `class="home-col home-col-featured"`, `class="home-col home-col-recent"`} {
+		if !strings.Contains(body, want) {
+			t.Errorf("home missing column %q", want)
+		}
+	}
+
+	nowIdx := strings.Index(body, "home-col-now")
+	featIdx := strings.Index(body, "home-col-featured")
+	recentIdx := strings.Index(body, "home-col-recent")
+	if nowIdx == -1 || featIdx == -1 || recentIdx == -1 {
+		t.Fatal("home columns missing; cannot check order")
+	}
+	if !(nowIdx < featIdx && featIdx < recentIdx) {
+		t.Error("home columns out of order; want NOW, Featured projects, Recent posts")
+	}
+}
+
 func TestNowWithoutNowPosts(t *testing.T) {
 	files := map[string]string{
 		"deepdives/2026-01-05-http.md": post("HTTP Deepdive", "2026-01-05", "deepdive", ""),
@@ -250,5 +352,99 @@ func TestNowWithoutNowPosts(t *testing.T) {
 	rec := do(t, h, "GET", "/now", nil)
 	if rec.Code != 404 {
 		t.Fatalf("GET /now with no now posts = %d, want 404", rec.Code)
+	}
+}
+
+func TestHomeRecentPostsNoFilters(t *testing.T) {
+	h := testServer(t, defaultBlogFiles(), defaultProjects())
+
+	rec := do(t, h, "GET", "/", nil)
+	if rec.Code != 200 {
+		t.Fatalf("GET / = %d, want 200", rec.Code)
+	}
+	body := rec.Body.String()
+	if strings.Contains(body, `id="blog-filters"`) {
+		t.Error("home recent posts shows blog filters; want no filters on /")
+	}
+	for _, want := range []string{"March Now", "February Now", "Build Part 2", "HTTP Deepdive"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("home missing recent post %q", want)
+		}
+	}
+	if strings.Contains(body, "Build Part 1") {
+		t.Error("home shows more than the latest 4 posts; want only latest 4")
+	}
+}
+
+func TestHomeMoreLinksShareSpacing(t *testing.T) {
+	h := testServer(t, defaultBlogFiles(), defaultProjects())
+
+	rec := do(t, h, "GET", "/", nil)
+	if rec.Code != 200 {
+		t.Fatalf("GET / = %d, want 200", rec.Code)
+	}
+	body := rec.Body.String()
+	for _, want := range []string{
+		`<p class="home-more"><a href="/projects">`,
+		`<p class="home-more"><a href="/blog">`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("home missing shared spacing hook %q", want)
+		}
+	}
+}
+
+func TestHomeFeaturedProjectDescriptionStyle(t *testing.T) {
+	h := testServer(t, defaultBlogFiles(), defaultProjects())
+
+	rec := do(t, h, "GET", "/", nil)
+	if rec.Code != 200 {
+		t.Fatalf("GET / = %d, want 200", rec.Code)
+	}
+	body := rec.Body.String()
+	if !strings.Contains(body, `<p class="project-card-desc">This very website.</p>`) {
+		t.Error("featured project description missing shared muted description style (want class=\"project-card-desc\")")
+	}
+}
+
+func TestBlogFilterHighlight(t *testing.T) {
+	h := testServer(t, defaultBlogFiles(), defaultProjects())
+
+	cases := []struct {
+		name      string
+		target    string
+		wantHref  string
+		wantLabel string
+		notHrefs  []string
+		hxRequest bool
+	}{
+		{"all full page", "/blog", `/blog"`, "All", []string{`/blog?type=deepdive"`, `/blog?type=project"`, `/blog?type=now"`}, false},
+		{"deepdive full page", "/blog?type=deepdive", `/blog?type=deepdive"`, "Deepdives", []string{`/blog?type=project"`, `/blog?type=now"`}, false},
+		{"all htmx", "/blog", `/blog"`, "All", []string{`/blog?type=deepdive"`, `/blog?type=project"`, `/blog?type=now"`}, true},
+		{"deepdive htmx", "/blog?type=deepdive", `/blog?type=deepdive"`, "Deepdives", []string{`/blog?type=project"`, `/blog?type=now"`}, true},
+		{"project htmx", "/blog?type=project", `/blog?type=project"`, "Projects", nil, true},
+		{"now htmx", "/blog?type=now", `/blog?type=now"`, "Now", nil, true},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			var headers map[string]string
+			if tc.hxRequest {
+				headers = map[string]string{"HX-Request": "true"}
+			}
+			rec := do(t, h, "GET", tc.target, headers)
+			if rec.Code != 200 {
+				t.Fatalf("GET %s = %d, want 200", tc.target, rec.Code)
+			}
+			body := rec.Body.String()
+			if got := strings.Count(body, `aria-current="true"`); got != 1 {
+				t.Fatalf("want exactly 1 highlighted filter, got %d in %q", got, tc.target)
+			}
+			idx := strings.Index(body, `aria-current="true"`)
+			hrefIdx := strings.LastIndex(body[:idx], "<a ")
+			if hrefIdx == -1 || !strings.Contains(body[hrefIdx:idx], "href=\""+tc.wantHref) {
+				t.Errorf("highlighted filter is not %q (%s); got %q", tc.wantLabel, tc.wantHref, body[hrefIdx:idx])
+			}
+		})
 	}
 }

@@ -1,9 +1,10 @@
 {{ define "content" }}
-<h1>What I'm doing now</h1>
-<small>Updated {{ .Post.Date.Format "January 2, 2006" }}</small>
-<article>
-  <section>
-    {{ .Post.Body }}
-  </section>
+<header class="page-hero">
+  <p class="eyebrow">Last updated — {{ .Post.Date.Format "January 2006" }}</p>
+  <h1 class="display">{{ .Post.Title }}</h1>
+  {{ if .Post.Summary }}<p class="lede">{{ .Post.Summary }}</p>{{ end }}
+</header>
+<article class="post-body">
+  {{ .Post.Body }}
 </article>
 {{ end }}
