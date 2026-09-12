@@ -407,6 +407,38 @@ func TestHomeFeaturedProjectDescriptionStyle(t *testing.T) {
 	}
 }
 
+func TestContactPage(t *testing.T) {
+	h := testServer(t, defaultBlogFiles(), defaultProjects())
+
+	rec := do(t, h, "GET", "/contact", nil)
+	if rec.Code != 200 {
+		t.Fatalf("GET /contact = %d, want 200", rec.Code)
+	}
+	body := rec.Body.String()
+	for _, want := range []string{
+		"Contact",
+		"Get in touch",
+		`href="https://x.com/BitsAndLogic"`,
+		`href="https://www.linkedin.com/in/jonandonigaldos"`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("contact page missing %q", want)
+		}
+	}
+}
+
+func TestNavHasContactLink(t *testing.T) {
+	h := testServer(t, defaultBlogFiles(), defaultProjects())
+
+	rec := do(t, h, "GET", "/", nil)
+	if rec.Code != 200 {
+		t.Fatalf("GET / = %d, want 200", rec.Code)
+	}
+	if body := rec.Body.String(); !strings.Contains(body, `<li><a href="/contact">Contact</a></li>`) {
+		t.Error("nav missing Contact link to /contact")
+	}
+}
+
 func TestBlogFilterHighlight(t *testing.T) {
 	h := testServer(t, defaultBlogFiles(), defaultProjects())
 

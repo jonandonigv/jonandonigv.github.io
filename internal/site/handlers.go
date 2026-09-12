@@ -30,6 +30,7 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("GET /blog/{type}/{slug}", s.blogPost)
 	mux.HandleFunc("GET /blog/series/{series}", s.seriesPage)
 	mux.HandleFunc("GET /now", s.nowPage)
+	mux.HandleFunc("GET /contact", s.contactPage)
 	mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServerFS(s.static)))
 	return mux
 }
@@ -172,6 +173,12 @@ func (s *Server) seriesPage(w http.ResponseWriter, r *http.Request) {
 		"Title": "Series: " + name,
 		"Name":  name,
 		"Parts": parts,
+	})
+}
+
+func (s *Server) contactPage(w http.ResponseWriter, r *http.Request) {
+	s.render(w, http.StatusOK, "contact.html", map[string]any{
+		"Title": "Contact",
 	})
 }
 
