@@ -220,11 +220,13 @@ Design inspiration (screenshots, exports) lives in `design/` — gitignored via 
 - [ ] `fsnotify` content hot-reload for local writing.
 - [ ] Table of contents for deepdives (goldmark can extract headings).
 
-### Phase 8 — Deployment
-- [ ] `embed` templates + static files + (optionally) markdown into the binary → single executable.
-- [ ] Deploy options: a cheap VPS (binary + systemd + Caddy for TLS), or a container on Fly.io/Render.
-- [ ] Publish workflow: write post → commit → push → CI builds & restarts (or pull + restart on the server).
+### Phase 8 — Deployment (Vercel native Go primary, container backup)
+- [ ] `embed` templates + `public/` into the binary; `blogs/` + `projects.yaml` stay on disk (committed, read at startup via `BLOGS_DIR`/`PROJECTS` defaults). Binary is not fully self-contained by design.
+- [ ] Primary: Vercel native Go — Framework Preset `go`, entrypoint `cmd/server/main.go`, root `go.mod`, listen on `$PORT` (fallback `8080` locally). No Build/Install/Output overrides, no `vercel.json` for MVP. No env vars needed unless overriding content paths. Must verify `internal/` builds on preview (full-server build, not `/api` functions).
+- [ ] Prod requirements for Vercel Fluid: `http.Server` timeouts + `signal.NotifyContext` graceful shutdown (30s `SIGTERM` grace), `GET /healthz`, `PORT` validation, catch-all styled 404, security/logging middleware in Go (portable).
+- [ ] Publish workflow: write post → commit → push → Vercel preview → promote to prod. Rollback via preview URL.
 - [ ] Backups: none needed — content lives in git.
+- [ ] Backup (do NOT commit unless native fails): `Dockerfile.vercel` / `Containerfile.vercel` OCI image (multi-stage `go build -o /server ./cmd/server` + `COPY blogs projects.yaml`, `CMD ["/server"]`, serves `$PORT`). Trigger if native build fails on `internal/`, needs system libs, or hits Function limits. Keeping the file out of root avoids Vercel auto-detecting container over native.
 
 ---
 
