@@ -439,6 +439,43 @@ func TestNavHasContactLink(t *testing.T) {
 	}
 }
 
+func TestNavHxBoost(t *testing.T) {
+	h := testServer(t, defaultBlogFiles(), defaultProjects())
+
+	t.Run("nav is boosted for instant navigation", func(t *testing.T) {
+		rec := do(t, h, "GET", "/", nil)
+		if rec.Code != 200 {
+			t.Fatalf("GET / = %d, want 200", rec.Code)
+		}
+		if body := rec.Body.String(); !strings.Contains(body, `<nav hx-boost="true">`) {
+			t.Error("nav missing hx-boost=\"true\" for htmx-boosted navigation")
+		}
+	})
+
+	t.Run("boosted blog request returns full page not fragment", func(t *testing.T) {
+		rec := do(t, h, "GET", "/blog?type=now", map[string]string{
+			"HX-Request": "true",
+			"HX-Boosted": "true",
+		})
+		if rec.Code != 200 {
+			t.Fatalf("boosted GET /blog = %d, want 200", rec.Code)
+		}
+		if body := rec.Body.String(); !strings.Contains(body, "<!DOCTYPE html>") {
+			t.Error("boosted blog response missing full page; got fragment, want full page")
+		}
+	})
+
+	t.Run("non-boosted htmx blog request still returns fragment", func(t *testing.T) {
+		rec := do(t, h, "GET", "/blog?type=now", map[string]string{"HX-Request": "true"})
+		if rec.Code != 200 {
+			t.Fatalf("hx GET /blog = %d, want 200", rec.Code)
+		}
+		if body := rec.Body.String(); strings.Contains(body, "<!DOCTYPE html>") {
+			t.Error("htmx fragment response contains full page; want fragment")
+		}
+	})
+}
+
 func TestBlogFilterHighlight(t *testing.T) {
 	h := testServer(t, defaultBlogFiles(), defaultProjects())
 

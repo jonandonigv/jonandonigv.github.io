@@ -37,6 +37,8 @@ func (s *Server) Routes() http.Handler {
 
 func isHX(r *http.Request) bool { return r.Header.Get("HX-Request") == "true" }
 
+func isBoosted(r *http.Request) bool { return r.Header.Get("HX-Boosted") == "true" }
+
 // render executes a page template into a buffer first, so a template error
 // results in a clean 500 instead of a half-written response.
 func (s *Server) render(w http.ResponseWriter, status int, page string, data any) {
@@ -104,7 +106,7 @@ func (s *Server) blogList(w http.ResponseWriter, r *http.Request) {
 		"Posts":  posts,
 		"Filter": filter,
 	}
-	if isHX(r) {
+	if isHX(r) && !isBoosted(r) {
 		s.renderPartial(w, http.StatusOK, "blog_list_fragment.html", data)
 		return
 	}
