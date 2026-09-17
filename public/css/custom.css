@@ -288,7 +288,7 @@ article > footer {
   display: grid;
   grid-template-columns: 1fr;
   gap: 2.5rem;
-  align-items: start;
+  align-items: stretch;
   margin-top: 0.5rem;
 }
 
@@ -313,18 +313,29 @@ article > footer {
 
 .home-col {
   min-width: 0;
+  display: flex;
+  flex-direction: column;
 }
 
-.home-col-stack {
+/* Both home stacks fill the (equal-height) column and spread their 4
+   cards top-to-bottom, so Featured and Recent have the same visual
+   length and both "All …" links sit on one line. All selectors are
+   scoped under .home-col-* — the /blog page matches none of them. */
+.home-col-stack,
+.home-col-recent #post-list {
+  flex: 1;
   display: grid;
   gap: 1.5rem;
-  /* Mirror the trailing space of the recent-posts list (.post-card
-     margin-bottom) so both "All …" links sit the same distance below
-     their last card. */
+  align-content: space-between;
   margin-bottom: 2.5rem;
 }
 
+.home-col-recent .post-card {
+  margin-bottom: 0;
+}
+
 .home-more {
+  margin-top: auto;
   margin-bottom: 0;
 }
 

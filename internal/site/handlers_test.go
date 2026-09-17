@@ -523,6 +523,40 @@ func TestHomeCapsFeaturedAndRecentAtFour(t *testing.T) {
 	}
 }
 
+func TestBlogPageIndependentFromHome(t *testing.T) {
+	h := testServer(t, defaultBlogFiles(), defaultProjects())
+
+	for _, target := range []string{"/blog", "/blog?type=deepdive"} {
+		rec := do(t, h, "GET", target, nil)
+		if rec.Code != 200 {
+			t.Fatalf("GET %s = %d, want 200", target, rec.Code)
+		}
+		body := rec.Body.String()
+		for _, want := range []string{`class="post-card"`, `id="post-list"`} {
+			if !strings.Contains(body, want) {
+				t.Errorf("GET %s missing %q", target, want)
+			}
+		}
+		for _, leak := range []string{"home-col", "home-more", "home-stack", "home-recent"} {
+			if strings.Contains(body, leak) {
+				t.Errorf("GET %s contains home hook %q; blog must stay independent from home", target, leak)
+			}
+		}
+	}
+
+	rec := do(t, h, "GET", "/blog?type=now", map[string]string{"HX-Request": "true"})
+	if rec.Code != 200 {
+		t.Fatalf("hx GET /blog = %d, want 200", rec.Code)
+	}
+	body := rec.Body.String()
+	if !strings.Contains(body, `id="post-list"`) {
+		t.Error("htmx blog fragment missing post list")
+	}
+	if strings.Contains(body, "home-col") || strings.Contains(body, "home-more") {
+		t.Error("htmx blog fragment contains home hook; blog must stay independent from home")
+	}
+}
+
 func TestBlogFilterHighlight(t *testing.T) {
 	h := testServer(t, defaultBlogFiles(), defaultProjects())
 
