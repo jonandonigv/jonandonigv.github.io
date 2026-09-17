@@ -557,6 +557,34 @@ func TestBlogPageIndependentFromHome(t *testing.T) {
 	}
 }
 
+func TestBlogListHasNoLimit(t *testing.T) {
+	files := map[string]string{
+		"deepdives/2026-01-01-post-1.md": post("Post 1", "2026-01-01", "deepdive", ""),
+		"deepdives/2026-01-02-post-2.md": post("Post 2", "2026-01-02", "deepdive", ""),
+		"deepdives/2026-01-03-post-3.md": post("Post 3", "2026-01-03", "deepdive", ""),
+		"deepdives/2026-01-04-post-4.md": post("Post 4", "2026-01-04", "deepdive", ""),
+		"deepdives/2026-01-05-post-5.md": post("Post 5", "2026-01-05", "deepdive", ""),
+		"deepdives/2026-01-06-post-6.md": post("Post 6", "2026-01-06", "deepdive", ""),
+	}
+	h := testServer(t, files, nil)
+
+	rec := do(t, h, "GET", "/blog", nil)
+	if rec.Code != 200 {
+		t.Fatalf("GET /blog = %d, want 200", rec.Code)
+	}
+	body := rec.Body.String()
+	for _, want := range []string{"Post 1", "Post 2", "Post 3", "Post 4", "Post 5", "Post 6"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("blog list missing %q; blog must show all posts with no limit", want)
+		}
+	}
+	for _, want := range []string{`id="blog-filters"`, ">All<", ">Deepdives<", ">Projects<", ">Now<"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("blog list missing filter hook %q", want)
+		}
+	}
+}
+
 func TestBlogFilterHighlight(t *testing.T) {
 	h := testServer(t, defaultBlogFiles(), defaultProjects())
 
