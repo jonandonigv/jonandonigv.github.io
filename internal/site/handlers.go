@@ -73,6 +73,9 @@ func (s *Server) home(w http.ResponseWriter, r *http.Request) {
 			featured = append(featured, p)
 		}
 	}
+	if len(featured) > 4 {
+		featured = featured[:4]
+	}
 	now, hasNow := s.index.LatestNow()
 	s.render(w, http.StatusOK, "home.html", map[string]any{
 		"Title":    "Home",

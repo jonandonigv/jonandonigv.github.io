@@ -476,6 +476,53 @@ func TestNavHxBoost(t *testing.T) {
 	})
 }
 
+func TestHomeCapsFeaturedAndRecentAtFour(t *testing.T) {
+	files := map[string]string{
+		"deepdives/2026-01-01-post-1.md": post("Post 1", "2026-01-01", "deepdive", ""),
+		"deepdives/2026-01-02-post-2.md": post("Post 2", "2026-01-02", "deepdive", ""),
+		"deepdives/2026-01-03-post-3.md": post("Post 3", "2026-01-03", "deepdive", ""),
+		"deepdives/2026-01-04-post-4.md": post("Post 4", "2026-01-04", "deepdive", ""),
+		"deepdives/2026-01-05-post-5.md": post("Post 5", "2026-01-05", "deepdive", ""),
+		"deepdives/2026-01-06-post-6.md": post("Post 6", "2026-01-06", "deepdive", ""),
+	}
+	var projects []content.Project
+	for i := 1; i <= 6; i++ {
+		projects = append(projects, content.Project{
+			Title:       "Featured " + string(rune('0'+i)),
+			Description: "desc",
+			Featured:    true,
+		})
+	}
+	h := testServer(t, files, projects)
+
+	rec := do(t, h, "GET", "/", nil)
+	if rec.Code != 200 {
+		t.Fatalf("GET / = %d, want 200", rec.Code)
+	}
+	body := rec.Body.String()
+
+	for _, want := range []string{"Featured 1", "Featured 2", "Featured 3", "Featured 4"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("home missing featured %q", want)
+		}
+	}
+	for _, want := range []string{"Featured 5", "Featured 6"} {
+		if strings.Contains(body, want) {
+			t.Errorf("home shows more than 4 featured projects; found %q", want)
+		}
+	}
+	for _, want := range []string{"Post 6", "Post 5", "Post 4", "Post 3"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("home missing recent post %q", want)
+		}
+	}
+	for _, want := range []string{"Post 2", "Post 1"} {
+		if strings.Contains(body, want) {
+			t.Errorf("home shows more than 4 recent posts; found %q", want)
+		}
+	}
+}
+
 func TestBlogFilterHighlight(t *testing.T) {
 	h := testServer(t, defaultBlogFiles(), defaultProjects())
 
