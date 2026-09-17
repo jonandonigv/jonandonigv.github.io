@@ -366,13 +366,13 @@ func TestHomeRecentPostsNoFilters(t *testing.T) {
 	if strings.Contains(body, `id="blog-filters"`) {
 		t.Error("home recent posts shows blog filters; want no filters on /")
 	}
-	for _, want := range []string{"March Now", "February Now", "Build Part 2", "HTTP Deepdive"} {
+	for _, want := range []string{"Build Part 2", "HTTP Deepdive", "Build Part 1"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("home missing recent post %q", want)
 		}
 	}
-	if strings.Contains(body, "Build Part 1") {
-		t.Error("home shows more than the latest 4 posts; want only latest 4")
+	if strings.Contains(body, "badge-now") {
+		t.Error("home recent posts contains a NOW post; NOW posts belong in the NOW column only")
 	}
 }
 
@@ -554,6 +554,27 @@ func TestBlogPageIndependentFromHome(t *testing.T) {
 	}
 	if strings.Contains(body, "home-col") || strings.Contains(body, "home-more") {
 		t.Error("htmx blog fragment contains home hook; blog must stay independent from home")
+	}
+}
+
+func TestHomeRecentExcludesNow(t *testing.T) {
+	h := testServer(t, defaultBlogFiles(), defaultProjects())
+
+	rec := do(t, h, "GET", "/", nil)
+	if rec.Code != 200 {
+		t.Fatalf("GET / = %d, want 200", rec.Code)
+	}
+	body := rec.Body.String()
+	if strings.Contains(body, "badge-now") {
+		t.Error("home recent posts contains a NOW post; NOW posts belong in the NOW column only")
+	}
+	for _, want := range []string{"Build Part 2", "HTTP Deepdive", "Build Part 1"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("home missing recent non-NOW post %q", want)
+		}
+	}
+	if !strings.Contains(body, "summary of March Now") {
+		t.Error("home NOW column missing latest NOW post")
 	}
 }
 

@@ -150,3 +150,19 @@ func (idx *Index) Recent(n int) []Post {
 	}
 	return idx.posts[:n]
 }
+
+// RecentNonNow returns up to n newest posts excluding NOW posts.
+// NOW posts have their own home column, so they stay out of Recent.
+func (idx *Index) RecentNonNow(n int) []Post {
+	var out []Post
+	for _, p := range idx.posts {
+		if p.Type == TypeNow {
+			continue
+		}
+		out = append(out, p)
+		if len(out) == n {
+			break
+		}
+	}
+	return out
+}

@@ -80,7 +80,7 @@ func (s *Server) home(w http.ResponseWriter, r *http.Request) {
 	s.render(w, http.StatusOK, "home.html", map[string]any{
 		"Title":    "Home",
 		"Featured": featured,
-		"Posts":    s.index.Recent(4),
+		"Posts":    s.index.RecentNonNow(4),
 		"Now":      now,
 		"HasNow":   hasNow,
 	})
