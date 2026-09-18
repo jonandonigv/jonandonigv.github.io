@@ -647,3 +647,53 @@ func TestBlogFilterHighlight(t *testing.T) {
 		})
 	}
 }
+
+func TestBlogFiltersSwapTogetherWithPosts(t *testing.T) {
+	h := testServer(t, defaultBlogFiles(), defaultProjects())
+
+	for _, tc := range []struct {
+		name      string
+		target    string
+		hxRequest bool
+	}{
+		{"full page", "/blog?type=deepdive", false},
+		{"htmx fragment", "/blog?type=deepdive", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var headers map[string]string
+			if tc.hxRequest {
+				headers = map[string]string{"HX-Request": "true"}
+			}
+			rec := do(t, h, "GET", tc.target, headers)
+			if rec.Code != 200 {
+				t.Fatalf("GET %s = %d, want 200", tc.target, rec.Code)
+			}
+			body := rec.Body.String()
+
+			// Filters and posts must live inside one swap wrapper so a
+			// single htmx swap updates both at the same time.
+			wrapIdx := strings.Index(body, `id="blog-content"`)
+			filtersIdx := strings.Index(body, `id="blog-filters"`)
+			listIdx := strings.Index(body, `id="post-list"`)
+			if wrapIdx == -1 {
+				t.Fatal("missing id=\"blog-content\" swap wrapper")
+			}
+			if filtersIdx == -1 || listIdx == -1 {
+				t.Fatal("swap wrapper must contain both filters and post list")
+			}
+			if !(wrapIdx < filtersIdx && wrapIdx < listIdx) {
+				t.Error("filters and post list must be inside the blog-content wrapper")
+			}
+			// One atomic swap, not a targeted swap plus an OOB side-swap.
+			if strings.Contains(body, "hx-swap-oob") {
+				t.Error("filters must not use hx-swap-oob; they swap together with the posts")
+			}
+			if !strings.Contains(body, `hx-target="#blog-content"`) {
+				t.Error("filter links must target the shared blog-content wrapper")
+			}
+			if strings.Contains(body, `hx-target="#post-list"`) {
+				t.Error("filter links must not target only the post list")
+			}
+		})
+	}
+}

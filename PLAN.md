@@ -156,9 +156,9 @@ URL scheme:
 Keep htmx purposeful — enhance, don't rebuild the page in JS:
 
 - **`hx-boost` on nav links**: full pages, swapped body — instant-feeling navigation with zero extra endpoints.
-- **Blog type filter** on `/blog`: chips for _All / Deepdives / Projects / NOW_. Each chip issues `hx-get="/blog?type=X"` with `hx-target="#post-list"` and `hx-push-url=true`. The handler returns:
+- **Blog type filter** on `/blog`: chips for _All / Deepdives / Projects / NOW_. Each chip issues `hx-get="/blog?type=X"` with `hx-target="#blog-content"` and `hx-push-url=true`. The handler returns:
   - the full page for normal requests, or
-  - just the `partials/post_list.html` fragment when `HX-Request` header is present.
+  - just the `partials/blog_list_fragment.html` fragment (filters + post list inside one `#blog-content` wrapper, single atomic swap) when `HX-Request` header is present.
 - **"Load more" pagination** (once you have enough posts): a button with `hx-get="/blog?page=2"`, `hx-swap="beforeend"` to append the next batch of `post_card` fragments.
 - Everything must **degrade gracefully without JS** — filters also work as plain links, pagination as plain links. htmx only smooths the experience.
 
