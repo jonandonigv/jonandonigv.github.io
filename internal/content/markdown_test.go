@@ -27,15 +27,18 @@ func TestToHTML(t *testing.T) {
 		}
 	})
 
-	t.Run("fenced code blocks are highlighted", func(t *testing.T) {
-		src := "```go\nfmt.Println(\"hi\")\n```\n"
+	t.Run("fenced code blocks use classes not inline styles", func(t *testing.T) {
+		src := "```yaml\ntitle: \"hi\"\n```\n"
 		html, err := toHTML([]byte(src))
 		if err != nil {
 			t.Fatalf("toHTML() error = %v", err)
 		}
 		s := string(html)
-		if !strings.Contains(s, "chroma") && !strings.Contains(s, "<span") {
-			t.Errorf("code block not highlighted: %q", s)
+		if !strings.Contains(s, `class="chroma"`) {
+			t.Errorf("expected class-based chroma output: %q", s)
+		}
+		if strings.Contains(s, `style="background-color`) || strings.Contains(s, `style="color:`) {
+			t.Errorf("expected no inline chroma styles (themed via CSS): %q", s)
 		}
 	})
 }

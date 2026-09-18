@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"html/template"
 
+	"github.com/alecthomas/chroma/v2/formatters/html"
 	"github.com/yuin/goldmark"
 	highlighting "github.com/yuin/goldmark-highlighting/v2"
 	"github.com/yuin/goldmark/extension"
@@ -13,7 +14,10 @@ import (
 var mdConverter = goldmark.New(
 	goldmark.WithExtensions(
 		extension.GFM,
-		highlighting.NewHighlighting(highlighting.WithStyle("github")),
+		highlighting.NewHighlighting(
+			highlighting.WithStyle("github"),
+			highlighting.WithFormatOptions(html.WithClasses(true)),
+		),
 	),
 	goldmark.WithParserOptions(parser.WithAutoHeadingID()),
 )

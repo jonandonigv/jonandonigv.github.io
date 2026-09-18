@@ -214,8 +214,8 @@ Work through these in order; each phase ends in a runnable site.
 ### Phase 6 — Styling & polish
 
 - [x] Confirm CSS choice (Pico recommended) and set a theme via CSS custom properties in `custom.css` (accent color, fonts, max width).
-- [x] Style: post cards, type badges, series nav box, project grid. (Badges are monochrome bordered chips — matches the editorial concept; code blocks (Chroma theme CSS) still open.)
-- [ ] Syntax highlighting stylesheet (generate via `chroma` styles, pick one that matches the theme).
+- [x] Style: post cards, type badges, series nav box, project grid. (Badges are monochrome bordered chips — matches the editorial concept.)
+- [x] Syntax highlighting stylesheet (class-based Chroma theme in `custom.css`: `html.WithClasses(true)` in `markdown.go`, light + dark token palettes on `--code-bg`, all tokens ≥ 4.5:1; keys blue / strings warm brown / numbers green / keywords red for distinct YAML scanning).
 - [x] Dark mode: Pico ships one; make sure your custom variables respect it. (Explicit dark palette in `custom.css`, mirrors Pico's `prefers-color-scheme` + `data-theme` selectors.)
 - [ ] Favicon + meta tags (Open Graph for link previews).
 
