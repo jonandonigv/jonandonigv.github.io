@@ -216,7 +216,7 @@ Work through these in order; each phase ends in a runnable site.
 - [x] Confirm CSS choice (Pico recommended) and set a theme via CSS custom properties in `custom.css` (accent color, fonts, max width).
 - [x] Style: post cards, type badges, series nav box, project grid. (Badges are monochrome bordered chips — matches the editorial concept.)
 - [x] Syntax highlighting stylesheet (class-based Chroma theme in `custom.css`: `html.WithClasses(true)` in `markdown.go`, light + dark token palettes on `--code-bg`, all tokens ≥ 4.5:1; keys blue / strings warm brown / numbers green / keywords red for distinct YAML scanning).
-- [x] Dark mode: Pico ships one; make sure your custom variables respect it. (Explicit dark palette in `custom.css`, mirrors Pico's `prefers-color-scheme` + `data-theme` selectors.)
+- [x] Dark mode: dark-only site — `<html data-theme="dark">` forces the dark palette in `custom.css` regardless of OS setting. (A nav sun/moon toggle was tried and removed; the light palette variables remain in the stylesheet but are never activated.)
 - [ ] Favicon + meta tags (Open Graph for link previews).
 
 Design inspiration (screenshots, exports) lives in `design/` — gitignored via `.gitignore`, never committed. The current theme implements the brutalist-editorial NOW-page concept from `design/` using system font stacks only (no webfonts): heavy condensed display, monospace labels/body, serif card titles.

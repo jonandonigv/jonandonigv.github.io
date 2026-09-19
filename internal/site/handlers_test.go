@@ -439,6 +439,33 @@ func TestNavHasContactLink(t *testing.T) {
 	}
 }
 
+func TestForcedDarkTheme(t *testing.T) {
+	h := testServer(t, defaultBlogFiles(), defaultProjects())
+
+	t.Run("html forces dark theme", func(t *testing.T) {
+		rec := do(t, h, "GET", "/", nil)
+		if rec.Code != 200 {
+			t.Fatalf("GET / = %d, want 200", rec.Code)
+		}
+		if body := rec.Body.String(); !strings.Contains(body, `<html lang="en" data-theme="dark">`) {
+			t.Error("html element must force data-theme=\"dark\"")
+		}
+	})
+
+	t.Run("no theme toggle or theme scripts", func(t *testing.T) {
+		rec := do(t, h, "GET", "/", nil)
+		if rec.Code != 200 {
+			t.Fatalf("GET / = %d, want 200", rec.Code)
+		}
+		body := rec.Body.String()
+		for _, want := range []string{"theme-toggle", "theme.js", "localStorage"} {
+			if strings.Contains(body, want) {
+				t.Errorf("page must not contain %q (dark-only, no toggle)", want)
+			}
+		}
+	})
+}
+
 func TestNavHxBoost(t *testing.T) {
 	h := testServer(t, defaultBlogFiles(), defaultProjects())
 
