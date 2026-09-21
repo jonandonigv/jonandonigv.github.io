@@ -24,3 +24,9 @@ projects:
     repo: "https://example.com/mockpulse"
     demo: "https://example.com/mockpulse/demo"
     featured: true
+
+  - title: "MockForge"
+    description: "Second mock project for layout testing — exercises grids with more than four cards and link-less footers."
+    stack: [go, htmx]
+    repo: "https://example.com/mockforge"
+    featured: true

@@ -86,10 +86,15 @@ func (s *Server) home(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// projectsPerRow is the number of project cards per grid row on the
+// projects page; a divider is rendered between rows.
+const projectsPerRow = 4
+
 func (s *Server) projectsPage(w http.ResponseWriter, r *http.Request) {
 	s.render(w, http.StatusOK, "projects.html", map[string]any{
 		"Title":    "Projects",
 		"Projects": s.projects,
+		"Rows":     content.ChunkProjects(s.projects, projectsPerRow),
 	})
 }
 

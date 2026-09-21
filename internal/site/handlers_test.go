@@ -560,6 +560,45 @@ func TestProjectCardTagsAlignedHook(t *testing.T) {
 	})
 }
 
+func TestProjectsRowDividers(t *testing.T) {
+	mkProjects := func(n int) []content.Project {
+		ps := make([]content.Project, n)
+		for i := range ps {
+			ps[i].Title = "Project"
+			ps[i].Description = "desc"
+		}
+		return ps
+	}
+
+	cases := []struct {
+		name         string
+		count        int
+		wantDividers int
+	}{
+		{"one row has no divider", 4, 0},
+		{"two rows have one divider", 5, 1},
+		{"three rows have two dividers", 9, 2},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			h := testServer(t, defaultBlogFiles(), mkProjects(tc.count))
+
+			rec := do(t, h, "GET", "/projects", nil)
+			if rec.Code != 200 {
+				t.Fatalf("GET /projects = %d, want 200", rec.Code)
+			}
+			body := rec.Body.String()
+			if got := strings.Count(body, "projects-divider"); got != tc.wantDividers {
+				t.Errorf("projects-divider count = %d, want %d (%d projects)", got, tc.wantDividers, tc.count)
+			}
+			if got := strings.Count(body, `class="project-card"`); got != tc.count {
+				t.Errorf("project-card count = %d, want %d", got, tc.count)
+			}
+		})
+	}
+}
+
 func TestNavHxBoost(t *testing.T) {
 	h := testServer(t, defaultBlogFiles(), defaultProjects())
 

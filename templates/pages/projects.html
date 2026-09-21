@@ -1,7 +1,9 @@
 {{ define "content" }}
 <h1 class="display">Projects</h1>
+{{ range $i, $row := .Rows }}
+{{ if $i }}<hr class="projects-divider">{{ end }}
 <div class="grid projects-grid">
-  {{ range .Projects }}
+  {{ range $row }}
   <article class="project-card">
     <h3>{{ .Title }}</h3>
     <p class="project-card-desc">{{ .Description }}</p>
@@ -14,8 +16,9 @@
       {{ if .Series }}<a href="/blog/series/{{ .Series }}">Write-up</a>{{ end }}
     </footer>
   </article>
-  {{ else }}
-  <p>No projects yet.</p>
   {{ end }}
 </div>
+{{ else }}
+<p>No projects yet.</p>
+{{ end }}
 {{ end }}

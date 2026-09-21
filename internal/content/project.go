@@ -23,6 +23,23 @@ type projectsFile struct {
 	Projects []Project `yaml:"projects"`
 }
 
+// ChunkProjects groups projects into rows of at most n for the projects
+// page grid, so a divider can be rendered between rows.
+func ChunkProjects(ps []Project, n int) [][]Project {
+	if n <= 0 {
+		n = 1
+	}
+	var rows [][]Project
+	for len(ps) > 0 {
+		if len(ps) < n {
+			n = len(ps)
+		}
+		rows = append(rows, ps[:n])
+		ps = ps[n:]
+	}
+	return rows
+}
+
 // LoadProjects reads and validates a projects.yaml file.
 func LoadProjects(path string) ([]Project, error) {
 	data, err := os.ReadFile(path)
