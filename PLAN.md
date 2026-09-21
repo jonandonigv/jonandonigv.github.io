@@ -195,7 +195,7 @@ Work through these in order; each phase ends in a runnable site.
 - [x] `GET /blog/{type}/{slug}` — post page: rendered markdown, date, tags, series nav (prev/next + "Part N of M" box linking to the series index) when applicable.
 - [x] `GET /blog/series/{series}` — ordered list of parts with summaries.
 - [x] `GET /now` — renders the latest NOW post.
-- [x] 404 handler for unknown slugs.
+- [x] 404 handler for unknown slugs (plus catch-all `"/"` fallback so every unknown path renders the styled `notfound.html`, with robots `noindex`).
 
 ### Phase 4 — Portfolio pages
 
@@ -234,7 +234,7 @@ Design inspiration (screenshots, exports) lives in `design/` — gitignored via 
 
 - [ ] `embed` templates + `public/` into the binary; `blogs/` + `projects.yaml` stay on disk (committed, read at startup via `BLOGS_DIR`/`PROJECTS` defaults). Binary is not fully self-contained by design.
 - [ ] Primary: Vercel native Go — Framework Preset `go`, entrypoint `cmd/server/main.go`, root `go.mod`, listen on `$PORT` (fallback `8080` locally). No Build/Install/Output overrides, no `vercel.json` for MVP. No env vars needed unless overriding content paths. Must verify `internal/` builds on preview (full-server build, not `/api` functions).
-- [ ] Prod requirements for Vercel Fluid: `http.Server` timeouts + `signal.NotifyContext` graceful shutdown (30s `SIGTERM` grace), `GET /healthz`, `PORT` validation, catch-all styled 404, security/logging middleware in Go (portable).
+- [ ] Prod requirements for Vercel Fluid: `http.Server` timeouts + `signal.NotifyContext` graceful shutdown (30s `SIGTERM` grace), `GET /healthz`, `PORT` validation, security/logging middleware in Go (portable). Catch-all styled 404 is done (`mux.HandleFunc("/", s.notFound)` fallback + editorial `notfound.html` hero with link grid + robots `noindex`).
 - [ ] Publish workflow: write post → commit → push → Vercel preview → promote to prod. Rollback via preview URL.
 - [ ] Backups: none needed — content lives in git.
 - [ ] Backup (do NOT commit unless native fails): `Dockerfile.vercel` / `Containerfile.vercel` OCI image (multi-stage `go build -o /server ./cmd/server` + `COPY blogs projects.yaml`, `CMD ["/server"]`, serves `$PORT`). Trigger if native build fails on `internal/`, needs system libs, or hits Function limits. Keeping the file out of root avoids Vercel auto-detecting container over native.
