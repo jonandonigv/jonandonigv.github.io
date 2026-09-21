@@ -466,6 +466,139 @@ func TestForcedDarkTheme(t *testing.T) {
 	})
 }
 
+func TestProjectsEqualHeightGrid(t *testing.T) {
+	h := testServer(t, defaultBlogFiles(), defaultProjects())
+
+	rec := do(t, h, "GET", "/projects", nil)
+	if rec.Code != 200 {
+		t.Fatalf("GET /projects = %d, want 200", rec.Code)
+	}
+	body := rec.Body.String()
+	if !strings.Contains(body, "projects-grid") {
+		t.Error("projects page missing projects-grid hook for the equal-height card grid")
+	}
+	if !strings.Contains(body, `class="project-card"`) {
+		t.Error("projects page missing project cards")
+	}
+}
+
+func TestProjectCardFooterAlwaysRendered(t *testing.T) {
+	// Even a project with no Code/Live/Write-up links must render the
+	// footer element, so CSS can pin it to the card bottom and every
+	// card keeps the same structure.
+	projects := []content.Project{{
+		Title:       "Linkless",
+		Description: "no repo, demo or series",
+	}}
+	h := testServer(t, defaultBlogFiles(), projects)
+
+	rec := do(t, h, "GET", "/projects", nil)
+	if rec.Code != 200 {
+		t.Fatalf("GET /projects = %d, want 200", rec.Code)
+	}
+	body := rec.Body.String()
+	cardIdx := strings.Index(body, `class="project-card"`)
+	if cardIdx == -1 {
+		t.Fatal("projects page missing project card")
+	}
+	rest := body[cardIdx:]
+	footerIdx := strings.Index(rest, "<footer>")
+	endIdx := strings.Index(rest, "</article>")
+	if footerIdx == -1 || endIdx == -1 || footerIdx > endIdx {
+		t.Error("project card missing footer element before </article>; footer must always render for bottom-pinning")
+	}
+}
+
+func TestProjectCardTagsAlignedHook(t *testing.T) {
+	t.Run("tags row has a styling hook", func(t *testing.T) {
+		projects := []content.Project{{
+			Title:       "Stacked",
+			Description: "has stack tags",
+			Stack:       []string{"go", "htmx"},
+			Repo:        "https://example.com/stacked",
+		}}
+		h := testServer(t, defaultBlogFiles(), projects)
+
+		rec := do(t, h, "GET", "/projects", nil)
+		if rec.Code != 200 {
+			t.Fatalf("GET /projects = %d, want 200", rec.Code)
+		}
+		if body := rec.Body.String(); !strings.Contains(body, `class="project-card-tags"`) {
+			t.Error("project card tags row missing project-card-tags hook for bottom alignment")
+		}
+	})
+
+	t.Run("card without stack keeps footer structure", func(t *testing.T) {
+		projects := []content.Project{{
+			Title:       "Nostack",
+			Description: "no stack tags",
+			Repo:        "https://example.com/nostack",
+		}}
+		h := testServer(t, defaultBlogFiles(), projects)
+
+		rec := do(t, h, "GET", "/projects", nil)
+		if rec.Code != 200 {
+			t.Fatalf("GET /projects = %d, want 200", rec.Code)
+		}
+		body := rec.Body.String()
+		cardIdx := strings.Index(body, `class="project-card"`)
+		if cardIdx == -1 {
+			t.Fatal("projects page missing project card")
+		}
+		rest := body[cardIdx:]
+		endIdx := strings.Index(rest, "</article>")
+		if endIdx == -1 {
+			t.Fatal("project card missing </article>")
+		}
+		card := rest[:endIdx]
+		if strings.Contains(card, "project-card-tags") {
+			t.Error("stackless card must not render a tags row")
+		}
+		if !strings.Contains(card, "<footer>") {
+			t.Error("stackless card missing footer element for bottom-pinning")
+		}
+	})
+}
+
+func TestProjectsRowDividers(t *testing.T) {
+	mkProjects := func(n int) []content.Project {
+		ps := make([]content.Project, n)
+		for i := range ps {
+			ps[i].Title = "Project"
+			ps[i].Description = "desc"
+		}
+		return ps
+	}
+
+	cases := []struct {
+		name         string
+		count        int
+		wantDividers int
+	}{
+		{"one row has no divider", 4, 0},
+		{"two rows have one divider", 5, 1},
+		{"three rows have two dividers", 9, 2},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			h := testServer(t, defaultBlogFiles(), mkProjects(tc.count))
+
+			rec := do(t, h, "GET", "/projects", nil)
+			if rec.Code != 200 {
+				t.Fatalf("GET /projects = %d, want 200", rec.Code)
+			}
+			body := rec.Body.String()
+			if got := strings.Count(body, "projects-divider"); got != tc.wantDividers {
+				t.Errorf("projects-divider count = %d, want %d (%d projects)", got, tc.wantDividers, tc.count)
+			}
+			if got := strings.Count(body, `class="project-card"`); got != tc.count {
+				t.Errorf("project-card count = %d, want %d", got, tc.count)
+			}
+		})
+	}
+}
+
 func TestNavHxBoost(t *testing.T) {
 	h := testServer(t, defaultBlogFiles(), defaultProjects())
 

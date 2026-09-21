@@ -636,6 +636,63 @@ article > footer {
   line-height: 1.25;
 }
 
+/* Cards are flex columns so the Code/Live/Write-up footer pins to the
+   bottom via margin-top: auto, no matter how much content a card has or
+   which links it shows. */
+.project-card {
+  display: flex;
+  flex-direction: column;
+}
+
+/* The description absorbs free space, pushing the tags row and footer
+   down as one bottom block — tags line up across cards the same way
+   footers do, independent of description length. */
+.project-card .project-card-desc {
+  flex: 1;
+}
+
+.project-card-tags {
+  margin-top: 0;
+  margin-bottom: 1rem;
+}
+
+.project-card footer {
+  margin-top: auto;
+  padding-top: 1rem;
+}
+
+/* Projects page: four cards per row on desktop (pairs on tablet,
+   stacked on mobile). Each row is its own stretched grid so cards share
+   the tallest card's height, with footers and tags aligned at the
+   bottom; a divider like the nav/footer rules separates rows once more
+   projects are added. */
+.projects-grid {
+  grid-template-columns: 1fr;
+  align-items: stretch;
+}
+
+@media (min-width: 768px) {
+  .projects-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .projects-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.projects-grid .project-card {
+  height: 100%;
+}
+
+.projects-divider {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 2.5rem 0;
+}
+
 .project-card footer a {
   font-size: 0.78rem;
   text-transform: uppercase;

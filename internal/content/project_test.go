@@ -6,6 +6,45 @@ import (
 	"testing"
 )
 
+func TestChunkProjects(t *testing.T) {
+	mk := func(n int) []Project {
+		ps := make([]Project, n)
+		for i := range ps {
+			ps[i].Title = "P"
+		}
+		return ps
+	}
+
+	cases := []struct {
+		name     string
+		count    int
+		size     int
+		wantRows int
+		wantLens []int
+	}{
+		{"empty", 0, 4, 0, nil},
+		{"fewer than a row", 3, 4, 1, []int{3}},
+		{"exactly one row", 4, 4, 1, []int{4}},
+		{"one overflow", 5, 4, 2, []int{4, 1}},
+		{"two full rows", 8, 4, 2, []int{4, 4}},
+		{"two rows plus remainder", 9, 4, 3, []int{4, 4, 1}},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			rows := ChunkProjects(mk(tc.count), tc.size)
+			if len(rows) != tc.wantRows {
+				t.Fatalf("len(rows) = %d, want %d", len(rows), tc.wantRows)
+			}
+			for i, wantLen := range tc.wantLens {
+				if len(rows[i]) != wantLen {
+					t.Errorf("len(rows[%d]) = %d, want %d", i, len(rows[i]), wantLen)
+				}
+			}
+		})
+	}
+}
+
 func TestLoadProjects(t *testing.T) {
 	t.Run("parses a valid projects file", func(t *testing.T) {
 		dir := t.TempDir()
