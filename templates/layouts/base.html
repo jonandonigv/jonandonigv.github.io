@@ -4,6 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ .Title }} — Jon Andoni</title>
+  {{ $desc := "Jon Andoni — software engineer. Projects, blog deep-dives and monthly now updates." }}{{ with .Description }}{{ $desc = . }}{{ end }}
+  {{ $ogtype := "website" }}{{ with .OGType }}{{ $ogtype = . }}{{ end }}
+  <meta name="description" content="{{ $desc }}">
+  <meta name="author" content="Jon Andoni">
+  <meta name="theme-color" content="#161310">
+  <meta property="og:site_name" content="Jon Andoni">
+  <meta property="og:type" content="{{ $ogtype }}">
+  <meta property="og:title" content="{{ .Title }} — Jon Andoni">
+  <meta property="og:description" content="{{ $desc }}">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="{{ .Title }} — Jon Andoni">
+  <meta name="twitter:description" content="{{ $desc }}">
   <link rel="stylesheet" href="/static/css/pico.min.css">
   <link rel="stylesheet" href="/static/css/custom.css?v=7">
   <script src="/static/js/htmx.min.js" defer></script>

@@ -62,8 +62,29 @@ func (s *Server) renderPartial(w http.ResponseWriter, status int, partial string
 	buf.WriteTo(w)
 }
 
+// Defaults for the <head> meta + Open Graph tags in base.html. Pages pass
+// Description/OGType explicitly; the template falls back to these when a key
+// is missing so renders never leak "<no value>".
+const (
+	defaultDescription = "Jon Andoni — software engineer. Projects, blog deep-dives and monthly now updates."
+	ogTypeWebsite      = "website"
+	ogTypeArticle      = "article"
+)
+
+// descOrDefault returns s, or the site default when s is empty.
+func descOrDefault(s string) string {
+	if s != "" {
+		return s
+	}
+	return defaultDescription
+}
+
 func (s *Server) notFound(w http.ResponseWriter) {
-	s.render(w, http.StatusNotFound, "notfound.html", map[string]any{"Title": "Not found"})
+	s.render(w, http.StatusNotFound, "notfound.html", map[string]any{
+		"Title":       "Not found",
+		"Description": "The page you're looking for doesn't exist.",
+		"OGType":      ogTypeWebsite,
+	})
 }
 
 func (s *Server) home(w http.ResponseWriter, r *http.Request) {
@@ -78,11 +99,13 @@ func (s *Server) home(w http.ResponseWriter, r *http.Request) {
 	}
 	now, hasNow := s.index.LatestNow()
 	s.render(w, http.StatusOK, "home.html", map[string]any{
-		"Title":    "Home",
-		"Featured": featured,
-		"Posts":    s.index.RecentNonNow(4),
-		"Now":      now,
-		"HasNow":   hasNow,
+		"Title":       "Home",
+		"Description": "Software engineer. I build things and write about how I build them.",
+		"OGType":      ogTypeWebsite,
+		"Featured":    featured,
+		"Posts":       s.index.RecentNonNow(4),
+		"Now":         now,
+		"HasNow":      hasNow,
 	})
 }
 
@@ -92,9 +115,11 @@ const projectsPerRow = 4
 
 func (s *Server) projectsPage(w http.ResponseWriter, r *http.Request) {
 	s.render(w, http.StatusOK, "projects.html", map[string]any{
-		"Title":    "Projects",
-		"Projects": s.projects,
-		"Rows":     content.ChunkProjects(s.projects, projectsPerRow),
+		"Title":       "Projects",
+		"Description": "Projects by Jon Andoni — side projects and experiments, with write-ups.",
+		"OGType":      ogTypeWebsite,
+		"Projects":    s.projects,
+		"Rows":        content.ChunkProjects(s.projects, projectsPerRow),
 	})
 }
 
@@ -110,9 +135,14 @@ func (s *Server) blogList(w http.ResponseWriter, r *http.Request) {
 		posts = s.index.ByType(t)
 	}
 	data := map[string]any{
-		"Title":  "Blog",
-		"Posts":  posts,
-		"Filter": filter,
+		"Title":       "Blog",
+		"Description": "Blog — deep-dives, project write-ups and now updates by Jon Andoni.",
+		"OGType":      ogTypeWebsite,
+		"Posts":       posts,
+		"Filter":      filter,
+	}
+	if filter != "" {
+		data["Description"] = "Blog — " + filter + " posts by Jon Andoni."
 	}
 	if isHX(r) && !isBoosted(r) {
 		s.renderPartial(w, http.StatusOK, "blog_list_fragment.html", data)
@@ -166,9 +196,11 @@ func (s *Server) blogPost(w http.ResponseWriter, r *http.Request) {
 	}
 
 	s.render(w, http.StatusOK, "blog_post.html", map[string]any{
-		"Title": p.Title,
-		"Post":  p,
-		"Nav":   nav,
+		"Title":       p.Title,
+		"Description": descOrDefault(p.Summary),
+		"OGType":      ogTypeArticle,
+		"Post":        p,
+		"Nav":         nav,
 	})
 }
 
@@ -180,15 +212,19 @@ func (s *Server) seriesPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.render(w, http.StatusOK, "series.html", map[string]any{
-		"Title": "Series: " + name,
-		"Name":  name,
-		"Parts": parts,
+		"Title":       "Series: " + name,
+		"Description": "Series: " + name + " — a multi-part project write-up by Jon Andoni.",
+		"OGType":      ogTypeWebsite,
+		"Name":        name,
+		"Parts":       parts,
 	})
 }
 
 func (s *Server) contactPage(w http.ResponseWriter, r *http.Request) {
 	s.render(w, http.StatusOK, "contact.html", map[string]any{
-		"Title": "Contact",
+		"Title":       "Contact",
+		"Description": "Get in touch with Jon Andoni — email, GitHub, X and LinkedIn.",
+		"OGType":      ogTypeWebsite,
 	})
 }
 
@@ -199,7 +235,9 @@ func (s *Server) nowPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.render(w, http.StatusOK, "now.html", map[string]any{
-		"Title": "Now",
-		"Post":  now,
+		"Title":       "Now",
+		"Description": descOrDefault(now.Summary),
+		"OGType":      ogTypeArticle,
+		"Post":        now,
 	})
 }
