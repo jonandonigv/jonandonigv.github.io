@@ -1,12 +1,12 @@
 {{ define "content" }}
 <h1 class="display">Projects</h1>
-<div class="grid">
+<div class="grid projects-grid">
   {{ range .Projects }}
   <article class="project-card">
     <h3>{{ .Title }}</h3>
     <p class="project-card-desc">{{ .Description }}</p>
     {{ if .Stack }}
-    <p>{{ range .Stack }}<span class="tag">{{ . }}</span> {{ end }}</p>
+    <p class="project-card-tags">{{ range .Stack }}<span class="tag">{{ . }}</span> {{ end }}</p>
     {{ end }}
     <footer>
       {{ if .Repo }}<a href="{{ .Repo }}">Code</a>{{ end }}
