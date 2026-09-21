@@ -135,6 +135,16 @@ func (idx *Index) Series(name string) ([]Post, bool) {
 	return parts, ok
 }
 
+// SeriesNames returns all series names, sorted.
+func (idx *Index) SeriesNames() []string {
+	names := make([]string, 0, len(idx.series))
+	for name := range idx.series {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	return names
+}
+
 // LatestNow returns the newest NOW post.
 func (idx *Index) LatestNow() (Post, bool) {
 	if idx.latest == nil {

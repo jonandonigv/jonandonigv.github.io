@@ -119,6 +119,9 @@ func TestLoad(t *testing.T) {
 		if _, ok := idx.Series("nope"); ok {
 			t.Error("Series(nope) found, want not found")
 		}
+		if got := idx.SeriesNames(); len(got) != 1 || got[0] != "build" {
+			t.Errorf("SeriesNames() = %v, want [build]", got)
+		}
 	})
 
 	t.Run("LatestNow returns the newest now post", func(t *testing.T) {

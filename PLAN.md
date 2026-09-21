@@ -217,14 +217,14 @@ Work through these in order; each phase ends in a runnable site.
 - [x] Style: post cards, type badges, series nav box, project grid. (Badges are monochrome bordered chips — matches the editorial concept.)
 - [x] Syntax highlighting stylesheet (class-based Chroma theme in `custom.css`: `html.WithClasses(true)` in `markdown.go`, light + dark token palettes on `--code-bg`, all tokens ≥ 4.5:1; keys blue / strings warm brown / numbers green / keywords red for distinct YAML scanning).
 - [x] Dark mode: dark-only site — `<html data-theme="dark">` forces the dark palette in `custom.css` regardless of OS setting. (A nav sun/moon toggle was tried and removed; the light palette variables remain in the stylesheet but are never activated.)
-- [ ] Favicon + meta tags (Open Graph for link previews).
+- [x] Favicon + meta tags (Open Graph for link previews). Favicon is `public/images/favicon.svg` (served at `/favicon.ico` and `/static/`); every full page carries absolute `<link rel="canonical">` + `og:url` derived from the request host (honors `X-Forwarded-Proto`, so previews are correct with no env vars), plus an RSS autodiscovery link.
 
 Design inspiration (screenshots, exports) lives in `design/` — gitignored via `.gitignore`, never committed. The current theme implements the brutalist-editorial NOW-page concept from `design/` using system font stacks only (no webfonts): heavy condensed display, monospace labels/body, serif card titles.
 
 ### Phase 7 — Extras (optional, post-launch)
 
-- [ ] RSS feed (`/feed.xml`) — easy to generate from the post index.
-- [ ] `sitemap.xml`.
+- [x] RSS feed (`/feed.xml`) — generated from the post index (RSS 2.0, absolute links).
+- [x] `sitemap.xml` — static pages + every post (`lastmod` from frontmatter date) + series indexes. `/robots.txt` serves `Allow: /` plus the absolute sitemap URL.
 - [ ] Reading-time estimate per post.
 - [ ] Tag pages (`/blog/tag/{tag}`).
 - [ ] `fsnotify` content hot-reload for local writing.
