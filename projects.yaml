@@ -17,3 +17,16 @@ projects:
     stack: [go, net/http]
     repo: "https://github.com/jonandonigv/redProxy"
     featured: true
+
+  - title: "MockPulse"
+    description: "Mock project for layout testing — realtime dashboard with mocked metrics, used to tune the featured grid with four cards."
+    stack: [go, websockets, htmx]
+    repo: "https://example.com/mockpulse"
+    demo: "https://example.com/mockpulse/demo"
+    featured: true
+
+  - title: "MockForge"
+    description: "Second mock project for layout testing — exercises grids with more than four cards and link-less footers."
+    stack: [go, htmx]
+    repo: "https://example.com/mockforge"
+    featured: true

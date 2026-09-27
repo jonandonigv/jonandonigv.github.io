@@ -135,6 +135,16 @@ func (idx *Index) Series(name string) ([]Post, bool) {
 	return parts, ok
 }
 
+// SeriesNames returns all series names, sorted.
+func (idx *Index) SeriesNames() []string {
+	names := make([]string, 0, len(idx.series))
+	for name := range idx.series {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	return names
+}
+
 // LatestNow returns the newest NOW post.
 func (idx *Index) LatestNow() (Post, bool) {
 	if idx.latest == nil {
@@ -149,4 +159,20 @@ func (idx *Index) Recent(n int) []Post {
 		n = len(idx.posts)
 	}
 	return idx.posts[:n]
+}
+
+// RecentNonNow returns up to n newest posts excluding NOW posts.
+// NOW posts have their own home column, so they stay out of Recent.
+func (idx *Index) RecentNonNow(n int) []Post {
+	var out []Post
+	for _, p := range idx.posts {
+		if p.Type == TypeNow {
+			continue
+		}
+		out = append(out, p)
+		if len(out) == n {
+			break
+		}
+	}
+	return out
 }
