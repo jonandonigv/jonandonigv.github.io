@@ -133,6 +133,75 @@
   --pico-color: var(--ink);
 }
 
+/* ---- Mobile nav: burger dropdown (phones) ----
+ *
+ * Below 768px the inline links collapse into a burger toggle. The toggle
+ * is a native <details> element (Pico's .dropdown rules position the menu
+ * and close it on outside tap), so it opens and closes with no JavaScript
+ * — touch, keyboard and no-JS friendly, and hx-boost keeps applying to
+ * the links inside.
+ */
+
+/* Base styles are mobile-first: burger visible, inline links hidden. */
+.site-links {
+  display: none;
+}
+
+/* Level the burger with the brand text: without this the details element
+   stretches to the full nav height and the button rides high. */
+.mobile-nav {
+  align-self: center;
+}
+
+.mobile-nav summary {
+  display: inline-flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+}
+
+/* Pico draws a chevron on dropdown summaries — a burger needs none.
+   (Specificity must beat Pico's `details.dropdown summary::after`.) */
+.mobile-nav.dropdown summary::after {
+  display: none;
+}
+
+.burger-bar {
+  display: block;
+  width: 1.4rem;
+  height: 2px;
+  background: var(--ink);
+}
+
+/* Anchor the menu to the right edge so it can't overflow the viewport. */
+.mobile-nav.dropdown summary + ul {
+  left: auto;
+  right: 0;
+}
+
+.mobile-nav ul a {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  text-decoration: none;
+  --pico-color: var(--muted);
+}
+
+.mobile-nav ul a:hover {
+  --pico-color: var(--ink);
+}
+
+@media (min-width: 768px) {
+  .site-links {
+    display: flex;
+  }
+
+  /* Specificity must beat Pico's `nav details.dropdown`. */
+  nav .mobile-nav.dropdown {
+    display: none;
+  }
+}
+
 /* ---- Hero / headings ---- */
 
 .page-hero {
@@ -725,6 +794,14 @@ article > footer {
   .home-col .section-label {
     font-size: 1.25rem;
     white-space: nowrap;
+  }
+
+  /* The Now column holds a single short card, so opt it out of the grid's
+     stretch: it shrinks to its content height, occupying about the same
+     vertical space as one Featured project or one Recent post card instead
+     of spanning the full height of the other two columns. */
+  .home-col-now {
+    align-self: start;
   }
 }
 

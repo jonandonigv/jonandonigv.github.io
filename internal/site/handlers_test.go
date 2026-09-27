@@ -89,6 +89,31 @@ func TestRoutes(t *testing.T) {
 		}
 	})
 
+	t.Run("home includes mobile burger nav with all sections", func(t *testing.T) {
+		rec := do(t, h, "GET", "/", nil)
+		if rec.Code != 200 {
+			t.Fatalf("GET / = %d, want 200", rec.Code)
+		}
+		body := rec.Body.String()
+		start := strings.Index(body, `<details class="dropdown mobile-nav">`)
+		if start < 0 {
+			t.Fatal("home missing mobile burger nav")
+		}
+		end := strings.Index(body[start:], "</details>")
+		if end < 0 {
+			t.Fatal("mobile burger nav is not closed")
+		}
+		menu := body[start : start+end]
+		if !strings.Contains(menu, `aria-label="Menu"`) {
+			t.Error("burger toggle missing accessible label")
+		}
+		for _, href := range []string{`href="/projects"`, `href="/blog"`, `href="/now"`, `href="/contact"`} {
+			if !strings.Contains(menu, href) {
+				t.Errorf("mobile nav missing %s", href)
+			}
+		}
+	})
+
 	t.Run("blog list shows all posts newest first", func(t *testing.T) {
 		rec := do(t, h, "GET", "/blog", nil)
 		if rec.Code != 200 {

@@ -225,10 +225,7 @@ Design inspiration (screenshots, exports) lives in `design/` — gitignored via 
 
 - [x] RSS feed (`/feed.xml`) — generated from the post index (RSS 2.0, absolute links).
 - [x] `sitemap.xml` — static pages + every post (`lastmod` from frontmatter date) + series indexes. `/robots.txt` serves `Allow: /` plus the absolute sitemap URL.
-- [ ] Reading-time estimate per post.
-- [ ] Tag pages (`/blog/tag/{tag}`).
 - [ ] `fsnotify` content hot-reload for local writing.
-- [ ] Table of contents for deepdives (goldmark can extract headings).
 
 ### Phase 8 — Deployment (Vercel native Go primary, container backup)
 
