@@ -88,3 +88,13 @@ A task is only complete when: tests were written first (or with the change), `go
 - **Minimal changes**: implement only what the current phase of `PLAN.md` requires. No speculative features, no premature abstractions.
 - **Security**: `html/template` auto-escaping stays on; only trusted, already-converted post bodies are rendered as `template.HTML`. Never inject raw user input into templates.
 - If you change structure, routes, commands, or conventions, update `PLAN.md` and this file in the same change.
+
+## Agent skills
+
+### Issue tracker
+
+Issues and specs live in GitHub Issues on `jonandonigv/portfolio-site`, managed with the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Domain docs
+
+Single-context repo: `GLOSSARY.md` at the repo root + ADRs in `docs/adr/`, created lazily as terms and decisions get resolved. See `docs/agents/domain.md`.

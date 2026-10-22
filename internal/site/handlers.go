@@ -31,6 +31,9 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("GET /blog/series/{series}", s.seriesPage)
 	mux.HandleFunc("GET /now", s.nowPage)
 	mux.HandleFunc("GET /contact", s.contactPage)
+	// Health endpoint used as a deploy smoke check; "ok" is plain text so the
+	// orchestrator/deploy gate can verify liveness without parsing HTML.
+	mux.HandleFunc("GET /healthz", s.healthz)
 	mux.HandleFunc("GET /robots.txt", s.robotsTxt)
 	mux.HandleFunc("GET /sitemap.xml", s.sitemapXml)
 	mux.HandleFunc("GET /feed.xml", s.feedXml)
@@ -41,7 +44,7 @@ func (s *Server) Routes() http.Handler {
 	// plain-text 404. Missing /static/ assets never reach this — the
 	// FileServer above is more specific and serves its own 404.
 	mux.HandleFunc("/", s.notFound)
-	return mux
+	return withSecurityHeaders(mux)
 }
 
 func isHX(r *http.Request) bool { return r.Header.Get("HX-Request") == "true" }
@@ -86,6 +89,12 @@ func descOrDefault(s string) string {
 		return s
 	}
 	return defaultDescription
+}
+
+func (s *Server) healthz(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	w.WriteHeader(http.StatusOK)
+	w.Write([]byte("ok"))
 }
 
 func (s *Server) notFound(w http.ResponseWriter, r *http.Request) {
