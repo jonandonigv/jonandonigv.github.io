@@ -35,3 +35,29 @@ _Avoid_: unpublished post, WIP
 **Project**:
 A piece of the author's work presented on the site, with or without a write-up.
 _Avoid_: portfolio item, entry
+
+## Deployment
+
+**Deployment**:
+One build of the site, created from a specific commit and served at its own URL.
+_Avoid_: release, build
+
+**Preview deployment**:
+A deployment built from a commit that is not on the production branch, where a change is inspected before it ships. It may carry drafts and is excluded from search engines.
+_Avoid_: staging, test site
+
+**Production deployment**:
+The deployment currently served at the production domain. Exactly one is current at a time.
+_Avoid_: live site, prod build
+
+**Production branch**:
+The branch whose deployments become production deployments. Only one branch holds this role at a time.
+_Avoid_: main branch, release branch
+
+**Promotion**:
+Putting a deployment in front of production traffic; here, merging to the production branch. Merging is the whole act — no dashboard step follows it.
+_Avoid_: promote to production (the rebuild-based action), go live
+
+**Rollback**:
+Pointing the production domain back at the immediately previous production deployment without a rebuild, and suspending promotion until undone.
+_Avoid_: revert, undo deploy
