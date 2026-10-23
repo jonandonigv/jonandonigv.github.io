@@ -24,6 +24,10 @@ _Avoid_: status update, changelog
 An ordered set of project posts that together form the canonical write-up for one project.
 _Avoid_: collection, sequence
 
+**Write-up**:
+The post or series that accounts for a showcased project, linked from that project's card. A series is the canonical write-up when one exists; otherwise the newest standalone project post is.
+_Avoid_: project doc, case study, article
+
 ## Publication states
 
 **Draft**:
