@@ -24,6 +24,12 @@ _Avoid_: status update, changelog
 An ordered set of project posts that together form the canonical write-up for one project.
 _Avoid_: collection, sequence
 
+## Publication states
+
+**Draft**:
+A post withheld from publication. A state, not a post type: a draft keeps the type of the job it does.
+_Avoid_: unpublished post, WIP
+
 ## Showcase
 
 **Project**:
