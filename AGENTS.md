@@ -98,7 +98,7 @@ A task is only complete when: tests were written first (or with the change), `ma
 
 ### CI
 
-`.github/workflows/ci.yml` is the deployable-branch gate (`SPEC.md` §7.4). It runs on pull requests targeting a production branch (`v2` during the trial, `master` from launch) and runs exactly the three local checks on the Go toolchain pinned in `go.mod`:
+`.github/workflows/ci.yml` is the deployable-branch gate (`SPEC.md` §7.4). It runs on pull requests targeting a production branch (`v2` during the trial, `master` from launch) and runs exactly the three checks from the local loop (`SPEC.md` §6.1) on the Go toolchain pinned in `go.mod`:
 
 1. `gofmt -l .` — fails when it prints any file.
 2. `go vet ./...`
