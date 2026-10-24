@@ -210,6 +210,7 @@ The index keeps its shape — sorted slice, `type/slug` map, series map, latest 
 - `Post.Project string` and an unexported `sourcePath` (relative to the content root, e.g. `blogs/essays/x.md`) used in error messages.
 - Essays are a first-class type; `ByType(TypeEssay)` powers the home column and filter.
 - `RecentExcluding(n int, types ...Type) []Post` replaces `RecentNonNow`; home Recent is `RecentExcluding(4, TypeNow, TypeEssay)`.
+- `Published() []Post` returns the posts crawler surfaces may expose. RSS and the sitemap use it so drafts never leak, even when the index was built with `LoadOptions.IncludeDrafts`.
 - Sorting is deterministic: date descending, then slug ascending on equal dates.
 - `Project.WriteUpURL string` and `Project.WriteUpKind` (`series` / `post` / none) are populated by `LinkProjects`; `Project.Series` is deleted.
 
@@ -219,6 +220,7 @@ The index keeps its shape — sorted slice, `type/slug` map, series map, latest 
 - `PREVIEW_DRAFTS=true` includes drafts in the blog list, home columns, series index and at their direct URL.
 - Drafts carry a monochrome `Draft` badge on cards and a banner on the post page.
 - Draft pages send `<meta name="robots" content="noindex">`.
+- `/now` keeps serving the newest **published** NOW post; a draft NOW stays in the blog list and at its direct URL.
 - Drafts never appear in RSS or sitemap.
 - `PREVIEW_DRAFTS=true` together with `VERCEL_ENV=production` refuses to start.
 - Accepted exposure: `go:embed` cannot filter, so draft markdown and images ship inside the production binary. Nothing secret goes in a draft. This is recorded as an addendum to ADR-0001.

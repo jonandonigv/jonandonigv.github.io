@@ -69,16 +69,24 @@ func (s *Server) sitemapXml(w http.ResponseWriter, r *http.Request) {
 	for _, p := range []string{"/", "/projects", "/blog", "/now", "/contact"} {
 		doc.URLs = append(doc.URLs, sitemapURL{Loc: base + p})
 	}
-	for _, p := range s.index.All() {
+	for _, p := range s.index.Published() {
 		doc.URLs = append(doc.URLs, sitemapURL{Loc: base + p.URL(), LastMod: p.Date.Format(time.DateOnly)})
 	}
 	for _, name := range s.index.SeriesNames() {
 		parts, _ := s.index.Series(name)
-		latest := parts[0].Date
-		for _, p := range parts[1:] {
-			if p.Date.After(latest) {
+		// A series can be draft-only in preview mode; it must not leak a URL
+		// into the crawler surface.
+		var latest time.Time
+		for _, p := range parts {
+			if p.Draft {
+				continue
+			}
+			if latest.IsZero() || p.Date.After(latest) {
 				latest = p.Date
 			}
+		}
+		if latest.IsZero() {
+			continue
 		}
 		doc.URLs = append(doc.URLs, sitemapURL{Loc: base + "/blog/series/" + name, LastMod: latest.Format(time.DateOnly)})
 	}
@@ -115,7 +123,7 @@ func (s *Server) feedXml(w http.ResponseWriter, r *http.Request) {
 		Link:        base + "/",
 		Description: defaultDescription,
 	}
-	for _, p := range s.index.All() {
+	for _, p := range s.index.Published() {
 		ch.Items = append(ch.Items, rssItem{
 			Title:       p.Title,
 			Link:        base + p.URL(),

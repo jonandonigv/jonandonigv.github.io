@@ -18,6 +18,13 @@ func testServer(t *testing.T, blogFiles map[string]string, projects []content.Pr
 
 func testServerWithConfig(t *testing.T, blogFiles map[string]string, projects []content.Project, cfg RenderConfig) http.Handler {
 	t.Helper()
+	return testServerWithLoad(t, blogFiles, projects, cfg, content.LoadOptions{})
+}
+
+// testServerWithLoad builds a server over fixture content with explicit load
+// options, so draft preview behaviour can be exercised through real handlers.
+func testServerWithLoad(t *testing.T, blogFiles map[string]string, projects []content.Project, cfg RenderConfig, opts content.LoadOptions) http.Handler {
+	t.Helper()
 
 	dir := t.TempDir()
 	for rel, body := range blogFiles {
@@ -29,7 +36,7 @@ func testServerWithConfig(t *testing.T, blogFiles map[string]string, projects []
 			t.Fatal(err)
 		}
 	}
-	idx, err := content.Load(os.DirFS(dir))
+	idx, err := content.Load(os.DirFS(dir), opts)
 	if err != nil {
 		t.Fatalf("content.Load() error = %v", err)
 	}

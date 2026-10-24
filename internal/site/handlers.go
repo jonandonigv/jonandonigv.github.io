@@ -245,8 +245,10 @@ func (s *Server) blogPost(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	page := s.newPage(r, p.Title, p.Summary, ogTypeArticle)
+	page.NoIndex = p.Draft
 	s.render(w, http.StatusOK, "blog_post.html", PostPage{
-		Page: s.newPage(r, p.Title, p.Summary, ogTypeArticle),
+		Page: page,
 		Post: p,
 		Nav:  nav,
 	})

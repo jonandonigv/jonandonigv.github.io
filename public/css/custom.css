@@ -682,6 +682,21 @@ article > footer {
   color: var(--pico-muted-color);
 }
 
+/* Drafts are a publication state, not a type: the badge stays monochrome and
+   the banner renders only where draft preview is enabled. */
+.badge-draft {
+  border-style: dashed;
+}
+
+.draft-banner {
+  padding: 0.75rem 1rem;
+  margin: 1.5rem 0;
+  border: 1px dashed var(--pico-muted-border-color);
+  border-radius: 2px;
+  color: var(--pico-muted-color);
+  font-size: 0.9rem;
+}
+
 .filters {
   display: flex;
   gap: 0.5rem;

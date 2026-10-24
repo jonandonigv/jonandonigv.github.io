@@ -1,5 +1,5 @@
 <article class="post-card">
-  <p class="eyebrow"><span class="badge badge-{{ .Type }}">{{ .Type }}</span> · {{ .Date.Format "Jan 2, 2006" }}</p>
+  <p class="eyebrow">{{ if .Draft }}<span class="badge badge-draft">Draft</span> {{ end }}<span class="badge badge-{{ .Type }}">{{ .Type }}</span> · {{ .Date.Format "Jan 2, 2006" }}</p>
   <h3 class="post-card-title"><a href="{{ .URL }}">{{ .Title }}</a></h3>
   {{ if .Summary }}<p class="post-card-summary">{{ .Summary }}</p>{{ end }}
 </article>

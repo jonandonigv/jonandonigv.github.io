@@ -9,6 +9,7 @@
     </p>
     {{ end }}
   </header>
+  {{ if .Post.Draft }}{{ template "draft_banner.html" . }}{{ end }}
   {{ if .Nav }}{{ template "series_nav.html" .Nav }}{{ end }}
   <section>
     {{ .Post.Body }}

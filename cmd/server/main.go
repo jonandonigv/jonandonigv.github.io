@@ -35,6 +35,11 @@ func main() {
 		log.Fatalf("%v", err)
 	}
 	dev := os.Getenv("DEV") == "true"
+	previewDrafts := os.Getenv("PREVIEW_DRAFTS") == "true"
+	vercelEnv := os.Getenv("VERCEL_ENV")
+	if err := validateDraftPreview(previewDrafts, vercelEnv); err != nil {
+		log.Fatalf("%v", err)
+	}
 
 	// Production content lives inside the binary (ADR-0001); DEV reads the
 	// working tree so writing stays live without a rebuild.
@@ -43,7 +48,7 @@ func main() {
 		contentRoot = os.DirFS(".")
 	}
 
-	idx, err := content.Load(contentRoot)
+	idx, err := content.Load(contentRoot, content.LoadOptions{IncludeDrafts: previewDrafts})
 	if err != nil {
 		log.Fatalf("load content:\n%v", err)
 	}
@@ -77,7 +82,7 @@ func main() {
 
 	// The entrypoint is the only place that reads process configuration; the
 	// site server receives it as an injected value.
-	cfg, err := newRenderConfig(os.Getenv("SITE_URL"), os.Getenv("VERCEL_ENV"), assetVersions)
+	cfg, err := newRenderConfig(os.Getenv("SITE_URL"), vercelEnv, assetVersions)
 	if err != nil {
 		log.Fatalf("%v", err)
 	}
@@ -105,7 +110,7 @@ func main() {
 	serveErr := make(chan error, 1)
 	go func() { serveErr <- server.ListenAndServe() }()
 
-	log.Printf("listening on :%s (dev=%v, %d posts, %d projects)", port, dev, len(idx.All()), len(projects))
+	log.Printf("listening on :%s (dev=%v, drafts=%v, %d posts, %d projects)", port, dev, previewDrafts, len(idx.All()), len(projects))
 
 	select {
 	case err := <-serveErr:
