@@ -22,7 +22,7 @@ func TestRealCorpusLoadsAndRenders(t *testing.T) {
 		t.Fatalf("content.LoadProjects(real corpus) error = %v", err)
 	}
 
-	renderer, err := NewRenderer(os.DirFS("../../templates"), false)
+	renderer, err := NewRenderer(os.DirFS("../../templates"), false, nil)
 	if err != nil {
 		t.Fatalf("NewRenderer(real templates) error = %v", err)
 	}

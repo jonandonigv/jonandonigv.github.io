@@ -34,7 +34,7 @@ func testServerWithConfig(t *testing.T, blogFiles map[string]string, projects []
 		t.Fatalf("content.Load() error = %v", err)
 	}
 
-	r, err := NewRenderer(os.DirFS("../../templates"), false)
+	r, err := NewRenderer(os.DirFS("../../templates"), false, cfg.Assets)
 	if err != nil {
 		t.Fatalf("NewRenderer() error = %v", err)
 	}

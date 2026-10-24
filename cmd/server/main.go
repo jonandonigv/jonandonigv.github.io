@@ -63,16 +63,23 @@ func main() {
 		staticFS = portfolio.Public()
 	}
 
-	renderer, err := site.NewRenderer(tmplFS, dev)
+	// Version CSS and JS from the static filesystem at startup, so the URLs
+	// the pages emit always carry the hash of the bytes being served.
+	assetVersions, err := site.HashAssets(staticFS)
+	if err != nil {
+		log.Fatalf("%v", err)
+	}
+
+	renderer, err := site.NewRenderer(tmplFS, dev, assetVersions)
 	if err != nil {
 		log.Fatalf("parse templates: %v", err)
 	}
 
 	// The entrypoint is the only place that reads process configuration; the
 	// site server receives it as an injected value.
-	cfg := site.RenderConfig{
-		SiteURL: os.Getenv("SITE_URL"),
-		Preview: os.Getenv("VERCEL_ENV") == "preview",
+	cfg, err := newRenderConfig(os.Getenv("SITE_URL"), os.Getenv("VERCEL_ENV"), assetVersions)
+	if err != nil {
+		log.Fatalf("%v", err)
 	}
 
 	srv := site.New(idx, projects, renderer, staticFS, cfg)

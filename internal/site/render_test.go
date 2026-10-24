@@ -12,7 +12,7 @@ import (
 
 func testRenderer(t *testing.T) *Renderer {
 	t.Helper()
-	r, err := NewRenderer(os.DirFS("../../templates"), false)
+	r, err := NewRenderer(os.DirFS("../../templates"), false, nil)
 	if err != nil {
 		t.Fatalf("NewRenderer() error = %v", err)
 	}

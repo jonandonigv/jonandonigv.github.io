@@ -2,6 +2,7 @@ package portfolio
 
 import (
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/jonandonigv/portfolio-site/internal/content"
@@ -29,12 +30,16 @@ func TestEmbeddedContentServesWithoutDiskContent(t *testing.T) {
 		t.Fatal("embedded projects.yaml contains no projects")
 	}
 
-	renderer, err := site.NewRenderer(Templates(), false)
+	versions, err := site.HashAssets(Public())
+	if err != nil {
+		t.Fatalf("site.HashAssets(embedded static) error = %v", err)
+	}
+	renderer, err := site.NewRenderer(Templates(), false, versions)
 	if err != nil {
 		t.Fatalf("site.NewRenderer(embedded templates) error = %v", err)
 	}
 
-	handler := site.New(idx, projects, renderer, Public(), site.RenderConfig{}).Routes()
+	handler := site.New(idx, projects, renderer, Public(), site.RenderConfig{Assets: versions}).Routes()
 	targets := []string{
 		"/",
 		"/projects",
@@ -66,4 +71,14 @@ func TestEmbeddedContentServesWithoutDiskContent(t *testing.T) {
 			}
 		})
 	}
+
+	t.Run("assets are versioned from the embedded filesystem", func(t *testing.T) {
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, httptest.NewRequest("GET", "/", nil))
+		body := rec.Body.String()
+		want := "/static/css/custom.css?v=" + versions["css/custom.css"]
+		if !strings.Contains(body, want) {
+			t.Errorf("home page missing versioned stylesheet %q", want)
+		}
+	})
 }

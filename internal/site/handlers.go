@@ -40,13 +40,18 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("GET /sitemap.xml", s.sitemapXml)
 	mux.HandleFunc("GET /feed.xml", s.feedXml)
 	mux.HandleFunc("GET /favicon.ico", s.favicon)
-	mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServerFS(s.static)))
+	mux.Handle("GET /static/", staticHandler(s.static, s.cfg.Assets))
 	// Catch-all styled 404: the "/" pattern is the least specific, so every
 	// request that matches no route above lands here instead of Go's
 	// plain-text 404. Missing /static/ assets never reach this — the
 	// FileServer above is more specific and serves its own 404.
 	mux.HandleFunc("/", s.notFound)
-	return withSecurityHeaders(mux)
+
+	var h http.Handler = withSecurityHeaders(mux)
+	if s.cfg.Preview {
+		h = withPreviewNoIndex(h)
+	}
+	return h
 }
 
 func isHX(r *http.Request) bool { return r.Header.Get("HX-Request") == "true" }
