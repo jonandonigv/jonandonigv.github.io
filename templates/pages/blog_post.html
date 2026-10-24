@@ -8,11 +8,15 @@
       {{ range .Post.Tags }}<span class="tag">#{{ . }}</span> {{ end }}
     </p>
     {{ end }}
+    {{ with .Project }}
+    <p class="post-project"><a href="/projects#{{ .Slug }}">Part of {{ .Title }}</a></p>
+    {{ end }}
   </header>
-  {{ if .Nav }}{{ template "series_nav.html" .Nav }}{{ end }}
-  <section>
+  {{ if .Post.Draft }}{{ template "draft_banner.html" . }}{{ end }}
+  {{ if .Nav }}{{ template "series_nav.html" .Nav.Before }}{{ end }}
+  <div class="post-body">
     {{ .Post.Body }}
-  </section>
-  {{ if .Nav }}{{ template "series_nav.html" .Nav }}{{ end }}
+  </div>
+  {{ if .Nav }}{{ template "series_nav.html" .Nav.After }}{{ end }}
 </article>
 {{ end }}

@@ -1,10 +1,17 @@
-<div id="blog-filters" class="filters" role="group">
-  <a href="/blog" {{ if not .Filter }}aria-current="true"{{ end }}
-     hx-get="/blog" hx-target="#blog-content" hx-swap="outerHTML" hx-push-url="true">All</a>
-  <a href="/blog?type=deepdive" {{ if eq .Filter "deepdive" }}aria-current="true"{{ end }}
+{{ define "blog_filters.html" }}
+{{/* Real links first: without JavaScript each chip navigates to its URL. When
+     the response is an htmx fragment, the active chip carries autofocus so
+     focus returns to it after the swap; full pages never emit it. */}}
+<div id="blog-filters" class="filters" role="group" aria-label="Filter posts by type">
+  <a href="/blog"{{ if not .Filter }} aria-current="true"{{ if .HX }} autofocus{{ end }}{{ end }}
+     hx-get="/blog" hx-target="#blog-content" hx-swap="outerHTML" hx-push-url="true">All posts</a>
+  <a href="/blog?type=essay"{{ if eq .Filter "essay" }} aria-current="true"{{ if .HX }} autofocus{{ end }}{{ end }}
+     hx-get="/blog?type=essay" hx-target="#blog-content" hx-swap="outerHTML" hx-push-url="true">Essays</a>
+  <a href="/blog?type=deepdive"{{ if eq .Filter "deepdive" }} aria-current="true"{{ if .HX }} autofocus{{ end }}{{ end }}
      hx-get="/blog?type=deepdive" hx-target="#blog-content" hx-swap="outerHTML" hx-push-url="true">Deepdives</a>
-  <a href="/blog?type=project" {{ if eq .Filter "project" }}aria-current="true"{{ end }}
+  <a href="/blog?type=project"{{ if eq .Filter "project" }} aria-current="true"{{ if .HX }} autofocus{{ end }}{{ end }}
      hx-get="/blog?type=project" hx-target="#blog-content" hx-swap="outerHTML" hx-push-url="true">Projects</a>
-  <a href="/blog?type=now" {{ if eq .Filter "now" }}aria-current="true"{{ end }}
+  <a href="/blog?type=now"{{ if eq .Filter "now" }} aria-current="true"{{ if .HX }} autofocus{{ end }}{{ end }}
      hx-get="/blog?type=now" hx-target="#blog-content" hx-swap="outerHTML" hx-push-url="true">Now</a>
 </div>
+{{ end }}

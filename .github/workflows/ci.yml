@@ -1,0 +1,48 @@
+name: CI
+
+# Deployable-branch gate (SPEC.md §7.4). Runs the same three checks as the
+# local loop — gofmt, go vet, go test — and nothing else: no deploys, no
+# secrets, no browser automation. Vercel's Go build only runs
+# `go build ./cmd/server`, so this is the only place the repository's own
+# tests, corpus load and template parse run before a branch ships. A direct
+# push to a production branch bypasses it; land changes through a pull request.
+on:
+  pull_request:
+    # SPEC.md §7.1: v2 during the trial, master from launch.
+    branches: [v2, master]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Format, vet, test
+    runs-on: ubuntu-latest
+    # Long enough for `go test`'s own 10m timeout to fire first and dump the
+    # stuck goroutines instead of the runner killing the job silently.
+    timeout-minutes: 15
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Check formatting
+        run: |
+          unformatted="$(gofmt -l .)"
+          if [ -n "$unformatted" ]; then
+            echo "::error::gofmt found unformatted Go files; run 'gofmt -w .' and commit."
+            echo "$unformatted"
+            exit 1
+          fi
+          echo "gofmt: clean"
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: Test
+        run: go test ./...

@@ -1,4 +1,8 @@
-<div id="blog-content">
-{{ template "blog_filters.html" . }}
-{{ template "post_list.html" . }}
-</div>
+{{ define "blog_list_fragment.html" }}
+{{/* htmx filter swap: replace the single #blog-content wrapper and update the
+     persistent status region out of band. The live region is not inside the
+     swapped subtree because a region inserted with the swap is not reliably
+     announced. */}}
+<p id="blog-status" role="status" class="sr-only" hx-swap-oob="true">{{ .Status }}</p>
+{{ template "blog_list_content.html" . }}
+{{ end }}

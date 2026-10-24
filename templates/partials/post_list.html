@@ -1,7 +1,5 @@
+{{ define "post_list.html" }}
 <div id="post-list">
-  {{ range .Posts }}
-    {{ template "post_card.html" . }}
-  {{ else }}
-    <p>No posts yet.</p>
-  {{ end }}
+  {{ template "post_items.html" .Posts }}
 </div>
+{{ end }}

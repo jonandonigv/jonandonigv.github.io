@@ -12,16 +12,18 @@ import (
 // page template each. In dev mode templates are re-parsed on every render so
 // edits don't require a restart; otherwise they are parsed once at startup.
 type Renderer struct {
-	fsys  fs.FS
-	dev   bool
-	pages map[string]*template.Template
+	fsys   fs.FS
+	dev    bool
+	assets map[string]string
+	pages  map[string]*template.Template
 }
 
 // NewRenderer builds a Renderer over fsys, which must contain layouts/,
-// pages/ and partials/ template directories. Templates are parsed eagerly
-// (unless dev is true) so errors surface at startup.
-func NewRenderer(fsys fs.FS, dev bool) (*Renderer, error) {
-	r := &Renderer{fsys: fsys, dev: dev}
+// pages/ and partials/ template directories. assets maps static paths to their
+// startup content hashes and backs the asset template function. Templates are
+// parsed eagerly (unless dev is true) so errors surface at startup.
+func NewRenderer(fsys fs.FS, dev bool, assets map[string]string) (*Renderer, error) {
+	r := &Renderer{fsys: fsys, dev: dev, assets: assets}
 	if !dev {
 		pages, err := r.parse()
 		if err != nil {
@@ -32,6 +34,13 @@ func NewRenderer(fsys fs.FS, dev bool) (*Renderer, error) {
 	return r, nil
 }
 
+// funcs are the template functions available to every page set.
+func (r *Renderer) funcs() template.FuncMap {
+	return template.FuncMap{
+		"asset": func(name string) string { return assetURL(name, r.assets) },
+	}
+}
+
 func (r *Renderer) parse() (map[string]*template.Template, error) {
 	pages, err := fs.Glob(r.fsys, "pages/*.html")
 	if err != nil {
@@ -40,7 +49,7 @@ func (r *Renderer) parse() (map[string]*template.Template, error) {
 	tmpls := make(map[string]*template.Template, len(pages))
 	for _, page := range pages {
 		name := filepath.Base(page)
-		t, err := template.ParseFS(r.fsys, "layouts/*.html", "partials/*.html", page)
+		t, err := template.New(name).Funcs(r.funcs()).ParseFS(r.fsys, "layouts/*.html", "partials/*.html", page)
 		if err != nil {
 			return nil, fmt.Errorf("parse %s: %w", name, err)
 		}

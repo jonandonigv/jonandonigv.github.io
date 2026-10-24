@@ -1,7 +1,7 @@
 {{ define "content" }}
 <h1 class="display">Blog</h1>
-<div id="blog-content">
-{{ template "blog_filters.html" . }}
-{{ template "post_list.html" . }}
-</div>
+{{/* Persistent live region, outside #blog-content: the fragment updates it
+     out of band, so it must already exist in the document. */}}
+<p id="blog-status" role="status" class="sr-only">{{ .Status }}</p>
+{{ template "blog_list_content.html" . }}
 {{ end }}

@@ -1,4 +1,8 @@
-# Portfolio Website — Build Plan
+# Portfolio Website — v1 Build Plan (archive)
+
+> **This file is the v1 build history.** It records how the site was built through Phase 7. For the 2.0 public launch, read [`SPEC.md`](SPEC.md) — it supersedes this file wherever they disagree.
+>
+> What changed in 2.0: content is embedded in the binary instead of read from disk (`BLOGS_DIR`/`PROJECTS` are gone); `hx-boost` is removed; essays are a fourth post type; project write-up links are derived from posts; drafts are a preview-only publication state; load-more and `fsnotify` are not in 2.0. Architecture decisions are in [`docs/adr/`](docs/adr/).
 
 A personal portfolio + blog built with **Go**, **html/template (tmpl)**, and **htmx**. Blog posts are written in **Markdown** and converted to HTML at startup (no database, no external CMS).
 
@@ -216,7 +220,7 @@ Work through these in order; each phase ends in a runnable site.
 - [x] Confirm CSS choice (Pico recommended) and set a theme via CSS custom properties in `custom.css` (accent color, fonts, max width).
 - [x] Style: post cards, type badges, series nav box, project grid. (Badges are monochrome bordered chips — matches the editorial concept.)
 - [x] Syntax highlighting stylesheet (class-based Chroma theme in `custom.css`: `html.WithClasses(true)` in `markdown.go`, light + dark token palettes on `--code-bg`, all tokens ≥ 4.5:1; keys blue / strings warm brown / numbers green / keywords red for distinct YAML scanning).
-- [x] Dark mode: dark-only site — `<html data-theme="dark">` forces the dark palette in `custom.css` regardless of OS setting. (A nav sun/moon toggle was tried and removed; the light palette variables remain in the stylesheet but are never activated.)
+- [x] Dark mode: dark-only site — `<html data-theme="dark">` forces the dark palette in `custom.css` regardless of OS setting. (A nav sun/moon toggle was tried and removed; the light palette variables remain in the stylesheet but are never activated.) _(Superseded by `SPEC.md` §5.1: one dark palette; light tokens are deleted.)_
 - [x] Favicon + meta tags (Open Graph for link previews). Favicon is `public/images/favicon.svg` (served at `/favicon.ico` and `/static/`); every full page carries absolute `<link rel="canonical">` + `og:url` derived from the request host (honors `X-Forwarded-Proto`, so previews are correct with no env vars), plus an RSS autodiscovery link.
 
 Design inspiration (screenshots, exports) lives in `design/` — gitignored via `.gitignore`, never committed. The current theme implements the brutalist-editorial NOW-page concept from `design/` using system font stacks only (no webfonts): heavy condensed display, monospace labels/body, serif card titles.
@@ -229,8 +233,8 @@ Design inspiration (screenshots, exports) lives in `design/` — gitignored via 
 
 ### Phase 8 — Deployment (Vercel native Go primary, container backup)
 
-- [ ] `embed` templates + `public/` into the binary; `blogs/` + `projects.yaml` stay on disk (committed, read at startup via `BLOGS_DIR`/`PROJECTS` defaults). Binary is not fully self-contained by design.
-- [ ] Primary: Vercel native Go — Framework Preset `go`, entrypoint `cmd/server/main.go`, root `go.mod`, listen on `$PORT` (fallback `8080` locally). No Build/Install/Output overrides, no `vercel.json` for MVP. No env vars needed unless overriding content paths. Must verify `internal/` builds on preview (full-server build, not `/api` functions).
+- [ ] `embed` templates + `public/` into the binary; `blogs/` + `projects.yaml` stay on disk (committed, read at startup via `BLOGS_DIR`/`PROJECTS` defaults). Binary is not fully self-contained by design. _(Superseded by `SPEC.md` §4.2: content is embedded too; `BLOGS_DIR`/`PROJECTS` are removed.)_
+- [ ] Primary: Vercel native Go — Framework Preset `go`, entrypoint `cmd/server/main.go`, root `go.mod`, listen on `$PORT` (fallback `8080` locally). No Build/Install/Output overrides, no `vercel.json` for MVP. No env vars needed unless overriding content paths. Must verify `internal/` builds on preview (full-server build, not `/api` functions). _(Superseded by `SPEC.md` §7: content is embedded, `SITE_URL` is set at domain attach, and `PREVIEW_DRAFTS` is Preview-scoped.)_
 - [x] Prod requirements for Vercel Fluid: `http.Server` timeouts + `signal.NotifyContext` graceful shutdown (30s `SIGTERM` grace), `GET /healthz`, `PORT` validation, security/logging middleware in Go (portable). Catch-all styled 404 is done (`mux.HandleFunc("/", s.notFound)` fallback + editorial `notfound.html` hero with link grid + robots `noindex`). Shipped: `cmd/server/port.go` validates `PORT` (1–65535, port 0 rejected, value named in the error) before listening; `http.Server` uses ReadHeaderTimeout 5s / ReadTimeout 10s / WriteTimeout 30s / IdleTimeout 2min; SIGTERM/Ctrl-C drains connections for 30s before forced exit; `GET /healthz` returns 200 `ok` (deploy smoke check); `internal/site/middleware.go` adds stdlib-only security headers (`nosniff`, `DENY` framing, `strict-origin-when-cross-origin`, CSP `script-src 'self'` — no inline JS shipped) on every route and `site.RequestLog(out io.Writer, …)` logs method/path/query/status/duration with the destination injected in `main.go` so it works on any host.
 - [ ] Publish workflow: write post → commit → push → Vercel preview → promote to prod. Rollback via preview URL.
 - [ ] Backups: none needed — content lives in git.

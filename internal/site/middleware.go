@@ -27,6 +27,16 @@ func withSecurityHeaders(next http.Handler) http.Handler {
 	})
 }
 
+// withPreviewNoIndex keeps preview deployments out of search results. It is
+// installed only when the deployment identifies itself as a preview, and it
+// applies site-wide so assets, feeds and 404s are covered too.
+func withPreviewNoIndex(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("X-Robots-Tag", "noindex")
+		next.ServeHTTP(w, r)
+	})
+}
+
 // statusWriter records the status code the wrapped handler wrote, so the
 // request log can report it without changing handler behavior.
 type statusWriter struct {
