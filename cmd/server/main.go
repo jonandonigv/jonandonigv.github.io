@@ -36,11 +36,18 @@ func main() {
 	}
 	dev := os.Getenv("DEV") == "true"
 
-	idx, err := content.Load(envOr("BLOGS_DIR", "blogs"))
-	if err != nil {
-		log.Fatalf("load content: %v", err)
+	// Production content lives inside the binary (ADR-0001); DEV reads the
+	// working tree so writing stays live without a rebuild.
+	var contentRoot fs.FS = portfolio.Content()
+	if dev {
+		contentRoot = os.DirFS(".")
 	}
-	projects, err := content.LoadProjects(envOr("PROJECTS", "projects.yaml"))
+
+	idx, err := content.Load(contentRoot)
+	if err != nil {
+		log.Fatalf("load content:\n%v", err)
+	}
+	projects, err := content.LoadProjects(contentRoot)
 	if err != nil {
 		log.Fatalf("load projects: %v", err)
 	}

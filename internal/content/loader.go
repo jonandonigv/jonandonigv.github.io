@@ -1,10 +1,10 @@
 package content
 
 import (
+	"errors"
 	"fmt"
 	"io/fs"
-	"os"
-	"path/filepath"
+	"path"
 	"sort"
 	"strings"
 )
@@ -12,6 +12,7 @@ import (
 // folderTypes maps blog subdirectories to the post type they contain.
 var folderTypes = map[string]Type{
 	"deepdives": TypeDeepDive,
+	"essays":    TypeEssay,
 	"projects":  TypeProject,
 	"now":       TypeNow,
 }
@@ -24,23 +25,34 @@ type Index struct {
 	latest *Post             // newest NOW post
 }
 
-// Load walks dir, parses every markdown post and builds the in-memory index.
-// It fails loudly on any invalid content.
-func Load(dir string) (*Index, error) {
+// Load walks blogs/ under root, parses every markdown post and builds the
+// in-memory index. Invalid content is fatal: every broken file is collected
+// and reported in one error, each naming its content-relative path and field.
+func Load(root fs.FS) (*Index, error) {
 	idx := &Index{
 		byKey:  make(map[string]Post),
 		series: make(map[string][]Post),
 	}
 
-	err := filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
+	// Uniqueness is checked for every parsed post, including drafts, so a
+	// draft cannot hide a duplicate that would surface when previews enable
+	// drafts. The indexes above hold published posts only.
+	seenSlugs := make(map[string]string)
+	seenParts := make(map[string]map[int]string)
+
+	var errs []error
+	walkErr := fs.WalkDir(root, "blogs", func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
-			return err
+			errs = append(errs, fmt.Errorf("%s: %w", p, err))
+			return nil
 		}
 		if d.IsDir() {
-			if path != dir {
-				if _, ok := folderTypes[d.Name()]; !ok {
-					return fmt.Errorf("unknown content directory %q", d.Name())
-				}
+			if p == "blogs" {
+				return nil
+			}
+			if _, ok := folderTypes[d.Name()]; !ok {
+				errs = append(errs, fmt.Errorf("%s: unknown content directory", p))
+				return fs.SkipDir
 			}
 			return nil
 		}
@@ -48,33 +60,54 @@ func Load(dir string) (*Index, error) {
 			return nil
 		}
 
-		folder := filepath.Base(filepath.Dir(path))
+		folder := path.Base(path.Dir(p))
 		wantType, ok := folderTypes[folder]
 		if !ok {
-			return fmt.Errorf("post %s is not inside a known content directory", path)
-		}
-
-		data, err := os.ReadFile(path)
-		if err != nil {
-			return err
-		}
-		p, err := ParsePost(d.Name(), data)
-		if err != nil {
-			return err
-		}
-		if p.Type != wantType {
-			return fmt.Errorf("%s: type %q does not match folder %q", path, p.Type, folder)
-		}
-		if p.Draft {
+			errs = append(errs, fmt.Errorf("%s: post is not inside a known content directory", p))
 			return nil
 		}
-		return idx.add(p)
+
+		data, err := fs.ReadFile(root, p)
+		if err != nil {
+			errs = append(errs, fmt.Errorf("%s: read: %w", p, err))
+			return nil
+		}
+		post, err := ParsePost(p, data)
+		if err != nil {
+			errs = append(errs, err)
+			return nil
+		}
+		if post.Type != wantType {
+			errs = append(errs, fmt.Errorf("%s: type %q does not match folder %q", p, post.Type, folder))
+			return nil
+		}
+		if err := checkUnique(seenSlugs, seenParts, post); err != nil {
+			errs = append(errs, err)
+			return nil
+		}
+		if post.Draft {
+			return nil
+		}
+		idx.insert(post)
+		return nil
 	})
-	if err != nil {
-		return nil, err
+	if walkErr != nil {
+		errs = append(errs, walkErr)
+	}
+	if len(errs) > 0 {
+		return nil, errors.Join(errs...)
 	}
 
-	sort.Slice(idx.posts, func(i, j int) bool { return idx.posts[i].Date.After(idx.posts[j].Date) })
+	sort.Slice(idx.posts, func(i, j int) bool {
+		a, b := idx.posts[i], idx.posts[j]
+		if !a.Date.Equal(b.Date) {
+			return a.Date.After(b.Date)
+		}
+		if a.Slug != b.Slug {
+			return a.Slug < b.Slug
+		}
+		return a.Type < b.Type
+	})
 	for name := range idx.series {
 		parts := idx.series[name]
 		sort.Slice(parts, func(i, j int) bool { return parts[i].SeriesPart < parts[j].SeriesPart })
@@ -89,24 +122,39 @@ func Load(dir string) (*Index, error) {
 	return idx, nil
 }
 
-func (idx *Index) add(p Post) error {
+// checkUnique records a parsed post in the corpus-wide uniqueness maps and
+// reports a duplicate slug or series part, naming both files.
+func checkUnique(seenSlugs map[string]string, seenParts map[string]map[int]string, p Post) error {
 	key := string(p.Type) + "/" + p.Slug
-	if _, dup := idx.byKey[key]; dup {
-		return fmt.Errorf("duplicate slug %q for type %q", p.Slug, p.Type)
+	if existing, dup := seenSlugs[key]; dup {
+		return fmt.Errorf("%s: field %q: duplicate %q for type %q (also used by %s)",
+			p.sourcePath, "slug", p.Slug, p.Type, existing)
 	}
+	seenSlugs[key] = p.sourcePath
+
 	if p.Series != "" {
-		for _, part := range idx.series[p.Series] {
-			if part.SeriesPart == p.SeriesPart {
-				return fmt.Errorf("series %q has duplicate seriesPart %d", p.Series, p.SeriesPart)
-			}
+		parts := seenParts[p.Series]
+		if parts == nil {
+			parts = make(map[int]string)
+			seenParts[p.Series] = parts
 		}
+		if existing, dup := parts[p.SeriesPart]; dup {
+			return fmt.Errorf("%s: field %q: series %q has duplicate seriesPart %d (also used by %s)",
+				p.sourcePath, "seriesPart", p.Series, p.SeriesPart, existing)
+		}
+		parts[p.SeriesPart] = p.sourcePath
 	}
+	return nil
+}
+
+// insert adds a published post to the index.
+func (idx *Index) insert(p Post) {
+	key := string(p.Type) + "/" + p.Slug
 	idx.byKey[key] = p
 	idx.posts = append(idx.posts, p)
 	if p.Series != "" {
 		idx.series[p.Series] = append(idx.series[p.Series], p)
 	}
-	return nil
 }
 
 // All returns every post, newest first.
@@ -161,12 +209,19 @@ func (idx *Index) Recent(n int) []Post {
 	return idx.posts[:n]
 }
 
-// RecentNonNow returns up to n newest posts excluding NOW posts.
-// NOW posts have their own home column, so they stay out of Recent.
-func (idx *Index) RecentNonNow(n int) []Post {
-	var out []Post
+// RecentExcluding returns up to n newest posts, skipping every excluded type.
+// Used by the home Recent column, which omits NOW and essays.
+func (idx *Index) RecentExcluding(n int, types ...Type) []Post {
+	if n <= 0 {
+		return nil
+	}
+	excluded := make(map[Type]bool, len(types))
+	for _, t := range types {
+		excluded[t] = true
+	}
+	out := make([]Post, 0, n)
 	for _, p := range idx.posts {
-		if p.Type == TypeNow {
+		if excluded[p.Type] {
 			continue
 		}
 		out = append(out, p)

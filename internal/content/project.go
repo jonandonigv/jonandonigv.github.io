@@ -2,7 +2,7 @@ package content
 
 import (
 	"fmt"
-	"os"
+	"io/fs"
 
 	"gopkg.in/yaml.v3"
 )
@@ -40,9 +40,9 @@ func ChunkProjects(ps []Project, n int) [][]Project {
 	return rows
 }
 
-// LoadProjects reads and validates a projects.yaml file.
-func LoadProjects(path string) ([]Project, error) {
-	data, err := os.ReadFile(path)
+// LoadProjects reads and validates projects.yaml from the content root.
+func LoadProjects(root fs.FS) ([]Project, error) {
+	data, err := fs.ReadFile(root, "projects.yaml")
 	if err != nil {
 		return nil, fmt.Errorf("load projects: %w", err)
 	}

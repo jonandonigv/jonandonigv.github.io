@@ -1,0 +1,7 @@
+{{ define "post_items.html" }}
+  {{ range . }}
+    {{ template "post_card.html" . }}
+  {{ else }}
+    <p>No posts yet.</p>
+  {{ end }}
+{{ end }}

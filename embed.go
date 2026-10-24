@@ -13,6 +13,9 @@ var templates embed.FS
 //go:embed public
 var public embed.FS
 
+//go:embed blogs projects.yaml
+var contentFS embed.FS
+
 // Templates returns the embedded templates filesystem (rooted at templates/).
 func Templates() fs.FS {
 	sub, err := fs.Sub(templates, "templates")
@@ -30,3 +33,8 @@ func Public() fs.FS {
 	}
 	return sub
 }
+
+// Content returns the repo-root content filesystem: blogs/ + projects.yaml.
+// The loaders take this filesystem directly, so the same code reads embedded
+// content in production and os.DirFS(".") in development.
+func Content() fs.FS { return contentFS }

@@ -25,6 +25,9 @@ func TestToHTML(t *testing.T) {
 		if !strings.Contains(string(html), "<table>") {
 			t.Errorf("expected a table: %q", html)
 		}
+		if !strings.Contains(string(html), "<th>") {
+			t.Errorf("expected table header cells: %q", html)
+		}
 	})
 
 	t.Run("fenced code blocks use classes not inline styles", func(t *testing.T) {
@@ -39,6 +42,65 @@ func TestToHTML(t *testing.T) {
 		}
 		if strings.Contains(s, `style="background-color`) || strings.Contains(s, `style="color:`) {
 			t.Errorf("expected no inline chroma styles (themed via CSS): %q", s)
+		}
+	})
+
+	t.Run("every code block is keyboard focusable", func(t *testing.T) {
+		src := "```go\nfmt.Println(\"hi\")\n```\n\n```go\nfmt.Println(\"again\")\n```\n"
+		html, err := toHTML([]byte(src))
+		if err != nil {
+			t.Fatalf("toHTML() error = %v", err)
+		}
+		if got := strings.Count(string(html), `<pre class="chroma" tabindex="0">`); got != 2 {
+			t.Errorf("focusable pre.chroma count = %d, want 2: %q", got, html)
+		}
+	})
+
+	t.Run("rendered body never contains an h1", func(t *testing.T) {
+		html, err := toHTML([]byte("## Allowed\n\n### Also allowed\n"))
+		if err != nil {
+			t.Fatalf("toHTML() error = %v", err)
+		}
+		if strings.Contains(strings.ToLower(string(html)), "<h1") {
+			t.Errorf("rendered body contains an h1: %q", html)
+		}
+	})
+
+	tests := []struct {
+		name string
+		src  string
+		want string
+	}{
+		{"first heading is h1", "# Top\n", "start at h2"},
+		{"later heading is h1", "## A\n# B\n", "start at h2"},
+		{"first heading is below h2", "### Deep\n", "start at h2"},
+		{"skips a heading level", "## A\n#### D\n", "skips a level"},
+	}
+	for _, tt := range tests {
+		t.Run("rejects "+tt.name, func(t *testing.T) {
+			_, err := toHTML([]byte(tt.src))
+			if err == nil {
+				t.Fatalf("toHTML() error = nil, want heading error")
+			}
+			if !strings.Contains(err.Error(), tt.want) {
+				t.Errorf("error = %q, want %q", err, tt.want)
+			}
+		})
+	}
+
+	t.Run("accepts headings that start at h2 and descend one level", func(t *testing.T) {
+		if _, err := toHTML([]byte("## A\n### B\n## C\n### D\n")); err != nil {
+			t.Fatalf("toHTML() error = %v", err)
+		}
+	})
+
+	t.Run("drops raw HTML headings instead of rendering an h1", func(t *testing.T) {
+		html, err := toHTML([]byte("## Allowed\n\n<h1>Raw</h1>\n"))
+		if err != nil {
+			t.Fatalf("toHTML() error = %v", err)
+		}
+		if strings.Contains(strings.ToLower(string(html)), "<h1") {
+			t.Errorf("rendered body contains an h1: %q", html)
 		}
 	})
 }

@@ -768,7 +768,7 @@ article > footer {
   letter-spacing: 0.1em;
 }
 
-/* ---- Home: 3-column overview (Now / Featured / Recent) ---- */
+/* ---- Home: 3-column overview (Featured / Recent / Essays) ---- */
 
 .home-columns {
   display: grid;
@@ -795,14 +795,6 @@ article > footer {
     font-size: 1.25rem;
     white-space: nowrap;
   }
-
-  /* The Now column holds a single short card, so opt it out of the grid's
-     stretch: it shrinks to its content height, occupying about the same
-     vertical space as one Featured project or one Recent post card instead
-     of spanning the full height of the other two columns. */
-  .home-col-now {
-    align-self: start;
-  }
 }
 
 .home-col {
@@ -811,12 +803,13 @@ article > footer {
   flex-direction: column;
 }
 
-/* Both home stacks fill the (equal-height) column and spread their 4
-   cards top-to-bottom, so Featured and Recent have the same visual
-   length and both "All …" links sit on one line. All selectors are
-   scoped under .home-col-* — the /blog page matches none of them. */
+/* Both post stacks fill the (equal-height) column and spread their cards
+   top-to-bottom, so Recent and Essays have the same visual length and both
+   "All …" links sit on one line. All selectors are scoped under .home-col-* —
+   the /blog page matches none of them. */
 .home-col-stack,
-.home-col-recent #post-list {
+.home-col-recent #post-list,
+.home-col-essays #essay-list {
   flex: 1;
   display: grid;
   gap: 1.5rem;
@@ -824,7 +817,8 @@ article > footer {
   margin-bottom: 2.5rem;
 }
 
-.home-col-recent .post-card {
+.home-col-recent .post-card,
+.home-col-essays .post-card {
   margin-bottom: 0;
 }
 

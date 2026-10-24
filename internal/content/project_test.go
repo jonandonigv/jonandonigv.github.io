@@ -2,8 +2,8 @@ package content
 
 import (
 	"os"
-	"path/filepath"
 	"testing"
+	"testing/fstest"
 )
 
 func TestChunkProjects(t *testing.T) {
@@ -45,10 +45,14 @@ func TestChunkProjects(t *testing.T) {
 	}
 }
 
+func projectsFS(data string) fstest.MapFS {
+	return fstest.MapFS{
+		"projects.yaml": &fstest.MapFile{Data: []byte(data)},
+	}
+}
+
 func TestLoadProjects(t *testing.T) {
 	t.Run("parses a valid projects file", func(t *testing.T) {
-		dir := t.TempDir()
-		path := filepath.Join(dir, "projects.yaml")
 		data := `projects:
   - title: "Portfolio Site"
     description: "This very website."
@@ -60,11 +64,7 @@ func TestLoadProjects(t *testing.T) {
   - title: "CLI Tool"
     description: "A small tool."
 `
-		if err := os.WriteFile(path, []byte(data), 0o644); err != nil {
-			t.Fatal(err)
-		}
-
-		projects, err := LoadProjects(path)
+		projects, err := LoadProjects(projectsFS(data))
 		if err != nil {
 			t.Fatalf("LoadProjects() error = %v", err)
 		}
@@ -90,20 +90,25 @@ func TestLoadProjects(t *testing.T) {
 	})
 
 	t.Run("missing file is an error", func(t *testing.T) {
-		if _, err := LoadProjects(filepath.Join(t.TempDir(), "nope.yaml")); err == nil {
+		if _, err := LoadProjects(fstest.MapFS{}); err == nil {
 			t.Fatal("LoadProjects() error = nil, want error")
 		}
 	})
 
 	t.Run("project without title is an error", func(t *testing.T) {
-		dir := t.TempDir()
-		path := filepath.Join(dir, "projects.yaml")
 		data := "projects:\n  - description: no title here\n"
-		if err := os.WriteFile(path, []byte(data), 0o644); err != nil {
-			t.Fatal(err)
-		}
-		if _, err := LoadProjects(path); err == nil {
+		if _, err := LoadProjects(projectsFS(data)); err == nil {
 			t.Fatal("LoadProjects() error = nil, want error")
+		}
+	})
+
+	t.Run("loads from testdata", func(t *testing.T) {
+		projects, err := LoadProjects(os.DirFS("testdata/valid"))
+		if err != nil {
+			t.Fatalf("LoadProjects(testdata) error = %v", err)
+		}
+		if len(projects) != 1 {
+			t.Fatalf("len(projects) = %d, want 1", len(projects))
 		}
 	})
 }

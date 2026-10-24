@@ -1,6 +1,9 @@
+{{ define "blog_filters.html" }}
 <div id="blog-filters" class="filters" role="group">
   <a href="/blog" {{ if not .Filter }}aria-current="true"{{ end }}
-     hx-get="/blog" hx-target="#blog-content" hx-swap="outerHTML" hx-push-url="true">All</a>
+     hx-get="/blog" hx-target="#blog-content" hx-swap="outerHTML" hx-push-url="true">All posts</a>
+  <a href="/blog?type=essay" {{ if eq .Filter "essay" }}aria-current="true"{{ end }}
+     hx-get="/blog?type=essay" hx-target="#blog-content" hx-swap="outerHTML" hx-push-url="true">Essays</a>
   <a href="/blog?type=deepdive" {{ if eq .Filter "deepdive" }}aria-current="true"{{ end }}
      hx-get="/blog?type=deepdive" hx-target="#blog-content" hx-swap="outerHTML" hx-push-url="true">Deepdives</a>
   <a href="/blog?type=project" {{ if eq .Filter "project" }}aria-current="true"{{ end }}
@@ -8,3 +11,4 @@
   <a href="/blog?type=now" {{ if eq .Filter "now" }}aria-current="true"{{ end }}
      hx-get="/blog?type=now" hx-target="#blog-content" hx-swap="outerHTML" hx-push-url="true">Now</a>
 </div>
+{{ end }}

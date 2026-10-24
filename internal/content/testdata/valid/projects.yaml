@@ -1,0 +1,6 @@
+projects:
+  - title: "Fixture Project"
+    description: "A fixture project for loader tests."
+    stack: [go]
+    repo: "https://github.com/jonandonigv/portfolio-site"
+    featured: true

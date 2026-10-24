@@ -46,6 +46,7 @@ func TestSitemapXml(t *testing.T) {
 		`<loc>http://example.com/now</loc>`,
 		`<loc>http://example.com/contact</loc>`,
 		`<loc>http://example.com/blog/deepdive/http</loc>`,
+		`<loc>http://example.com/blog/essay/argument</loc>`,
 		`<loc>http://example.com/blog/series/build</loc>`,
 		`2026-01-05`, // lastmod of the deepdive post
 	} {
@@ -69,8 +70,11 @@ func TestFeedXml(t *testing.T) {
 	for _, want := range []string{
 		`<rss version="2.0"`,
 		`<link>http://example.com/blog/deepdive/http</link>`,
+		`<link>http://example.com/blog/essay/argument</link>`,
 		`HTTP Deepdive`,
 		`summary of HTTP Deepdive`,
+		`An Essay`,
+		`summary of An Essay`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("feed missing %q", want)

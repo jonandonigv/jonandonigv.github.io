@@ -124,16 +124,20 @@ func (s *Server) home(w http.ResponseWriter, r *http.Request) {
 			featured = append(featured, p)
 		}
 	}
-	if len(featured) > 4 {
-		featured = featured[:4]
+	if len(featured) > 3 {
+		featured = featured[:3]
 	}
-	now, hasNow := s.index.LatestNow()
+
+	essays := s.index.ByType(content.TypeEssay)
+	if len(essays) > 3 {
+		essays = essays[:3]
+	}
+
 	s.render(w, http.StatusOK, "home.html", HomePage{
 		Page:     s.newPage(r, "Home", "Software engineer. I build things and write about how I build them.", ogTypeWebsite),
 		Featured: featured,
-		Posts:    s.index.RecentNonNow(4),
-		Now:      now,
-		HasNow:   hasNow,
+		Recent:   s.index.RecentExcluding(4, content.TypeNow, content.TypeEssay),
+		Essays:   essays,
 	})
 }
 

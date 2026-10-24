@@ -21,7 +21,7 @@ func testServerWithConfig(t *testing.T, blogFiles map[string]string, projects []
 
 	dir := t.TempDir()
 	for rel, body := range blogFiles {
-		full := filepath.Join(dir, rel)
+		full := filepath.Join(dir, "blogs", rel)
 		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
 			t.Fatal(err)
 		}
@@ -29,7 +29,7 @@ func testServerWithConfig(t *testing.T, blogFiles map[string]string, projects []
 			t.Fatal(err)
 		}
 	}
-	idx, err := content.Load(dir)
+	idx, err := content.Load(os.DirFS(dir))
 	if err != nil {
 		t.Fatalf("content.Load() error = %v", err)
 	}
@@ -50,11 +50,12 @@ func post(title, date, typ, extra string) string {
 
 func defaultBlogFiles() map[string]string {
 	return map[string]string{
-		"deepdives/2026-01-05-http.md": post("HTTP Deepdive", "2026-01-05", "deepdive", ""),
-		"projects/2026-01-01-p1.md":    post("Build Part 1", "2026-01-01", "project", "series: build\nseriesPart: 1\n"),
-		"projects/2026-01-10-p2.md":    post("Build Part 2", "2026-01-10", "project", "series: build\nseriesPart: 2\n"),
-		"now/2026-02-01-february.md":   post("February Now", "2026-02-01", "now", ""),
-		"now/2026-03-01-march.md":      post("March Now", "2026-03-01", "now", ""),
+		"deepdives/2026-01-05-http.md":  post("HTTP Deepdive", "2026-01-05", "deepdive", ""),
+		"essays/2026-01-20-argument.md": post("An Essay", "2026-01-20", "essay", ""),
+		"projects/2026-01-01-p1.md":     post("Build Part 1", "2026-01-01", "project", "series: build\nseriesPart: 1\n"),
+		"projects/2026-01-10-p2.md":     post("Build Part 2", "2026-01-10", "project", "series: build\nseriesPart: 2\n"),
+		"now/2026-02-01-february.md":    post("February Now", "2026-02-01", "now", ""),
+		"now/2026-03-01-march.md":       post("March Now", "2026-03-01", "now", ""),
 	}
 }
 
@@ -78,16 +79,31 @@ func do(t *testing.T, h http.Handler, method, target string, headers map[string]
 	return rec
 }
 
+// column returns the rendered markup of one home column, so assertions can
+// tell Recent posts apart from Essays when both contain post cards.
+func column(t *testing.T, body, class string) string {
+	t.Helper()
+	start := strings.Index(body, `class="home-col `+class+`"`)
+	if start == -1 {
+		t.Fatalf("home column %q not found", class)
+	}
+	end := strings.Index(body[start:], "</section>")
+	if end == -1 {
+		t.Fatalf("home column %q is not closed", class)
+	}
+	return body[start : start+end]
+}
+
 func TestRoutes(t *testing.T) {
 	h := testServer(t, defaultBlogFiles(), defaultProjects())
 
-	t.Run("home renders featured project, recent posts and now", func(t *testing.T) {
+	t.Run("home renders featured project, recent posts and essays", func(t *testing.T) {
 		rec := do(t, h, "GET", "/", nil)
 		if rec.Code != 200 {
 			t.Fatalf("GET / = %d, want 200", rec.Code)
 		}
 		body := rec.Body.String()
-		for _, want := range []string{"Portfolio Site", "March Now", "HTTP Deepdive"} {
+		for _, want := range []string{"Portfolio Site", "HTTP Deepdive", "An Essay"} {
 			if !strings.Contains(body, want) {
 				t.Errorf("home missing %q", want)
 			}
@@ -144,8 +160,27 @@ func TestRoutes(t *testing.T) {
 		if !strings.Contains(body, "HTTP Deepdive") {
 			t.Error("filtered list missing deepdive post")
 		}
-		if strings.Contains(body, "March Now") || strings.Contains(body, "Build Part 1") {
+		if strings.Contains(body, "March Now") || strings.Contains(body, "Build Part 1") || strings.Contains(body, "An Essay") {
 			t.Error("filtered list contains posts of other types")
+		}
+	})
+
+	t.Run("blog list filters essays", func(t *testing.T) {
+		rec := do(t, h, "GET", "/blog?type=essay", nil)
+		if rec.Code != 200 {
+			t.Fatalf("GET /blog?type=essay = %d, want 200", rec.Code)
+		}
+		body := rec.Body.String()
+		if !strings.Contains(body, "An Essay") {
+			t.Error("filtered list missing essay")
+		}
+		if strings.Contains(body, "HTTP Deepdive") || strings.Contains(body, "March Now") || strings.Contains(body, "Build Part 1") {
+			t.Error("essay filter contains posts of other types")
+		}
+		for _, want := range []string{`href="/blog?type=essay"`, ">Essays<"} {
+			if !strings.Contains(body, want) {
+				t.Errorf("essay filter missing chip hook %q", want)
+			}
 		}
 	})
 
@@ -181,6 +216,17 @@ func TestRoutes(t *testing.T) {
 		}
 		if !strings.Contains(body, "<p>body of HTTP Deepdive</p>") {
 			t.Error("post page missing converted markdown body")
+		}
+	})
+
+	t.Run("essay post page is served at its type URL", func(t *testing.T) {
+		rec := do(t, h, "GET", "/blog/essay/argument", nil)
+		if rec.Code != 200 {
+			t.Fatalf("GET /blog/essay/argument = %d, want 200", rec.Code)
+		}
+		body := rec.Body.String()
+		if !strings.Contains(body, "An Essay") || !strings.Contains(body, "<p>body of An Essay</p>") {
+			t.Errorf("essay page missing title or body: %s", body)
 		}
 	})
 
@@ -357,20 +403,27 @@ func TestHomeThreeColumns(t *testing.T) {
 	if !strings.Contains(body, `class="home-columns"`) {
 		t.Error("home missing home-columns 3-column wrapper")
 	}
-	for _, want := range []string{`class="home-col home-col-now"`, `class="home-col home-col-featured"`, `class="home-col home-col-recent"`} {
+	for _, want := range []string{
+		`class="home-col home-col-featured"`,
+		`class="home-col home-col-recent"`,
+		`class="home-col home-col-essays"`,
+	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("home missing column %q", want)
 		}
 	}
+	if strings.Contains(body, "home-col-now") {
+		t.Error("home must not have a NOW column; NOW belongs on /now")
+	}
 
-	nowIdx := strings.Index(body, "home-col-now")
 	featIdx := strings.Index(body, "home-col-featured")
 	recentIdx := strings.Index(body, "home-col-recent")
-	if nowIdx == -1 || featIdx == -1 || recentIdx == -1 {
+	essayIdx := strings.Index(body, "home-col-essays")
+	if featIdx == -1 || recentIdx == -1 || essayIdx == -1 {
 		t.Fatal("home columns missing; cannot check order")
 	}
-	if !(nowIdx < featIdx && featIdx < recentIdx) {
-		t.Error("home columns out of order; want NOW, Featured projects, Recent posts")
+	if !(featIdx < recentIdx && recentIdx < essayIdx) {
+		t.Error("home columns out of order; want Featured projects, Recent posts, Essays")
 	}
 }
 
@@ -396,13 +449,17 @@ func TestHomeRecentPostsNoFilters(t *testing.T) {
 	if strings.Contains(body, `id="blog-filters"`) {
 		t.Error("home recent posts shows blog filters; want no filters on /")
 	}
+	recent := column(t, body, "home-col-recent")
 	for _, want := range []string{"Build Part 2", "HTTP Deepdive", "Build Part 1"} {
-		if !strings.Contains(body, want) {
-			t.Errorf("home missing recent post %q", want)
+		if !strings.Contains(recent, want) {
+			t.Errorf("home recent column missing %q", want)
 		}
 	}
-	if strings.Contains(body, "badge-now") {
-		t.Error("home recent posts contains a NOW post; NOW posts belong in the NOW column only")
+	if strings.Contains(recent, "badge-now") {
+		t.Error("home recent posts contains a NOW post; NOW posts belong on /now")
+	}
+	if strings.Contains(recent, "An Essay") {
+		t.Error("home recent posts contains an essay; essays belong in the Essays column")
 	}
 }
 
@@ -417,6 +474,7 @@ func TestHomeMoreLinksShareSpacing(t *testing.T) {
 	for _, want := range []string{
 		`<p class="home-more"><a href="/projects">`,
 		`<p class="home-more"><a href="/blog">`,
+		`<p class="home-more"><a href="/blog?type=essay">`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("home missing shared spacing hook %q", want)
@@ -666,7 +724,7 @@ func TestNavHxBoost(t *testing.T) {
 	})
 }
 
-func TestHomeCapsFeaturedAndRecentAtFour(t *testing.T) {
+func TestHomeCapsFeaturedAtThreeAndRecentAtFour(t *testing.T) {
 	files := map[string]string{
 		"deepdives/2026-01-01-post-1.md": post("Post 1", "2026-01-01", "deepdive", ""),
 		"deepdives/2026-01-02-post-2.md": post("Post 2", "2026-01-02", "deepdive", ""),
@@ -691,14 +749,14 @@ func TestHomeCapsFeaturedAndRecentAtFour(t *testing.T) {
 	}
 	body := rec.Body.String()
 
-	for _, want := range []string{"Featured 1", "Featured 2", "Featured 3", "Featured 4"} {
+	for _, want := range []string{"Featured 1", "Featured 2", "Featured 3"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("home missing featured %q", want)
 		}
 	}
-	for _, want := range []string{"Featured 5", "Featured 6"} {
+	for _, want := range []string{"Featured 4", "Featured 5", "Featured 6"} {
 		if strings.Contains(body, want) {
-			t.Errorf("home shows more than 4 featured projects; found %q", want)
+			t.Errorf("home shows more than 3 featured projects; found %q", want)
 		}
 	}
 	for _, want := range []string{"Post 6", "Post 5", "Post 4", "Post 3"} {
@@ -710,6 +768,47 @@ func TestHomeCapsFeaturedAndRecentAtFour(t *testing.T) {
 		if strings.Contains(body, want) {
 			t.Errorf("home shows more than 4 recent posts; found %q", want)
 		}
+	}
+}
+
+func TestHomeEssaysAreThreeNewest(t *testing.T) {
+	files := map[string]string{
+		"essays/2026-01-01-essay-1.md": post("Essay 1", "2026-01-01", "essay", ""),
+		"essays/2026-01-02-essay-2.md": post("Essay 2", "2026-01-02", "essay", ""),
+		"essays/2026-01-03-essay-3.md": post("Essay 3", "2026-01-03", "essay", ""),
+		"essays/2026-01-04-essay-4.md": post("Essay 4", "2026-01-04", "essay", ""),
+		"deepdives/2026-01-05-http.md": post("HTTP Deepdive", "2026-01-05", "deepdive", ""),
+	}
+	h := testServer(t, files, defaultProjects())
+
+	rec := do(t, h, "GET", "/", nil)
+	if rec.Code != 200 {
+		t.Fatalf("GET / = %d, want 200", rec.Code)
+	}
+	body := rec.Body.String()
+	essays := column(t, body, "home-col-essays")
+
+	for _, want := range []string{"Essay 4", "Essay 3", "Essay 2"} {
+		if !strings.Contains(essays, want) {
+			t.Errorf("home essays column missing %q", want)
+		}
+	}
+	if strings.Contains(essays, "Essay 1") {
+		t.Error("home essays column shows more than the three newest essays")
+	}
+	if !(strings.Index(essays, "Essay 4") < strings.Index(essays, "Essay 3") &&
+		strings.Index(essays, "Essay 3") < strings.Index(essays, "Essay 2")) {
+		t.Error("home essays column is not ordered newest first")
+	}
+
+	recent := column(t, body, "home-col-recent")
+	for _, leak := range []string{"Essay 4", "Essay 3", "Essay 2", "Essay 1"} {
+		if strings.Contains(recent, leak) {
+			t.Errorf("home recent column contains %q; essays must stay in the Essays column", leak)
+		}
+	}
+	if !strings.Contains(recent, "HTTP Deepdive") {
+		t.Error("home recent column missing the newest non-essay post")
 	}
 }
 
@@ -747,7 +846,7 @@ func TestBlogPageIndependentFromHome(t *testing.T) {
 	}
 }
 
-func TestHomeRecentExcludesNow(t *testing.T) {
+func TestHomeColumnsAreDisjoint(t *testing.T) {
 	h := testServer(t, defaultBlogFiles(), defaultProjects())
 
 	rec := do(t, h, "GET", "/", nil)
@@ -755,16 +854,32 @@ func TestHomeRecentExcludesNow(t *testing.T) {
 		t.Fatalf("GET / = %d, want 200", rec.Code)
 	}
 	body := rec.Body.String()
-	if strings.Contains(body, "badge-now") {
-		t.Error("home recent posts contains a NOW post; NOW posts belong in the NOW column only")
+
+	recent := column(t, body, "home-col-recent")
+	essays := column(t, body, "home-col-essays")
+
+	if strings.Contains(recent, "badge-now") {
+		t.Error("home recent column contains a NOW post")
+	}
+	if strings.Contains(recent, "An Essay") {
+		t.Error("home recent column contains an essay")
+	}
+	if !strings.Contains(essays, "An Essay") {
+		t.Error("home essays column missing the newest essay")
+	}
+	if strings.Contains(essays, "badge-now") || strings.Contains(essays, "HTTP Deepdive") {
+		t.Error("home essays column contains a non-essay post")
 	}
 	for _, want := range []string{"Build Part 2", "HTTP Deepdive", "Build Part 1"} {
-		if !strings.Contains(body, want) {
-			t.Errorf("home missing recent non-NOW post %q", want)
+		if !strings.Contains(recent, want) {
+			t.Errorf("home recent column missing non-NOW, non-essay post %q", want)
 		}
 	}
-	if !strings.Contains(body, "summary of March Now") {
-		t.Error("home NOW column missing latest NOW post")
+	if strings.Contains(body, "summary of March Now") {
+		t.Error("home renders the latest NOW post; NOW belongs only on /now")
+	}
+	if !strings.Contains(body, "All essays &rarr;") {
+		t.Error("home essays column missing its more-link")
 	}
 }
 
@@ -789,7 +904,7 @@ func TestBlogListHasNoLimit(t *testing.T) {
 			t.Errorf("blog list missing %q; blog must show all posts with no limit", want)
 		}
 	}
-	for _, want := range []string{`id="blog-filters"`, ">All<", ">Deepdives<", ">Projects<", ">Now<"} {
+	for _, want := range []string{`id="blog-filters"`, ">All posts<", ">Essays<", ">Deepdives<", ">Projects<", ">Now<"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("blog list missing filter hook %q", want)
 		}
@@ -807,10 +922,12 @@ func TestBlogFilterHighlight(t *testing.T) {
 		notHrefs  []string
 		hxRequest bool
 	}{
-		{"all full page", "/blog", `/blog"`, "All", []string{`/blog?type=deepdive"`, `/blog?type=project"`, `/blog?type=now"`}, false},
-		{"deepdive full page", "/blog?type=deepdive", `/blog?type=deepdive"`, "Deepdives", []string{`/blog?type=project"`, `/blog?type=now"`}, false},
-		{"all htmx", "/blog", `/blog"`, "All", []string{`/blog?type=deepdive"`, `/blog?type=project"`, `/blog?type=now"`}, true},
-		{"deepdive htmx", "/blog?type=deepdive", `/blog?type=deepdive"`, "Deepdives", []string{`/blog?type=project"`, `/blog?type=now"`}, true},
+		{"all full page", "/blog", `/blog"`, "All posts", []string{`/blog?type=essay"`, `/blog?type=deepdive"`, `/blog?type=project"`, `/blog?type=now"`}, false},
+		{"essay full page", "/blog?type=essay", `/blog?type=essay"`, "Essays", []string{`/blog?type=deepdive"`, `/blog?type=project"`, `/blog?type=now"`}, false},
+		{"deepdive full page", "/blog?type=deepdive", `/blog?type=deepdive"`, "Deepdives", []string{`/blog?type=essay"`, `/blog?type=project"`, `/blog?type=now"`}, false},
+		{"all htmx", "/blog", `/blog"`, "All posts", []string{`/blog?type=essay"`, `/blog?type=deepdive"`, `/blog?type=project"`, `/blog?type=now"`}, true},
+		{"essay htmx", "/blog?type=essay", `/blog?type=essay"`, "Essays", []string{`/blog?type=deepdive"`, `/blog?type=project"`, `/blog?type=now"`}, true},
+		{"deepdive htmx", "/blog?type=deepdive", `/blog?type=deepdive"`, "Deepdives", []string{`/blog?type=essay"`, `/blog?type=project"`, `/blog?type=now"`}, true},
 		{"project htmx", "/blog?type=project", `/blog?type=project"`, "Projects", nil, true},
 		{"now htmx", "/blog?type=now", `/blog?type=now"`, "Now", nil, true},
 	}

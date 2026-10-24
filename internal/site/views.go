@@ -14,13 +14,12 @@ type Page struct {
 }
 
 // HomePage is the home composition: featured projects, recent posts and the
-// latest NOW post.
+// newest essays.
 type HomePage struct {
 	Page
 	Featured []content.Project
-	Posts    []content.Post
-	Now      content.Post
-	HasNow   bool
+	Recent   []content.Post
+	Essays   []content.Post
 }
 
 // BlogListPage drives both the full blog list and its htmx fragment so the two

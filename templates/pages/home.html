@@ -7,15 +7,7 @@
 </section>
 
 <div class="home-columns">
-  {{ if .HasNow }}
-  <section class="home-col home-col-now">
-    <h2 class="section-label">Now</h2>
-    <div class="now-card">
-      <p>{{ .Now.Summary }}</p>
-      <a href="/now">What I'm doing now &rarr;</a>
-    </div>
-  </section>
-  {{ end }} {{ if .Featured }}
+  {{ if .Featured }}
   <section class="home-col home-col-featured">
     <h2 class="section-label">Featured projects</h2>
     <div class="home-col-stack">
@@ -36,11 +28,21 @@
     </div>
     <p class="home-more"><a href="/projects">All projects &rarr;</a></p>
   </section>
-  {{ end }} {{ if .Posts }}
+  {{ end }} {{ if .Recent }}
   <section class="home-col home-col-recent">
     <h2 class="section-label">Recent posts</h2>
-    {{ template "post_list.html" . }}
+    <div id="post-list">
+      {{ template "post_items.html" .Recent }}
+    </div>
     <p class="home-more"><a href="/blog">All posts &rarr;</a></p>
+  </section>
+  {{ end }} {{ if .Essays }}
+  <section class="home-col home-col-essays">
+    <h2 class="section-label">Essays</h2>
+    <div id="essay-list">
+      {{ template "post_items.html" .Essays }}
+    </div>
+    <p class="home-more"><a href="/blog?type=essay">All essays &rarr;</a></p>
   </section>
   {{ end }}
 </div>
