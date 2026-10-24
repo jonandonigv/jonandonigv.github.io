@@ -61,7 +61,14 @@ func main() {
 		log.Fatalf("parse templates: %v", err)
 	}
 
-	srv := site.New(idx, projects, renderer, staticFS)
+	// The entrypoint is the only place that reads process configuration; the
+	// site server receives it as an injected value.
+	cfg := site.RenderConfig{
+		SiteURL: os.Getenv("SITE_URL"),
+		Preview: os.Getenv("VERCEL_ENV") == "preview",
+	}
+
+	srv := site.New(idx, projects, renderer, staticFS, cfg)
 
 	server := &http.Server{
 		Addr:    ":" + port,

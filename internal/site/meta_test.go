@@ -99,7 +99,7 @@ func TestBaseMetaTags(t *testing.T) {
 	t.Run("page rendered without description falls back to default", func(t *testing.T) {
 		var buf strings.Builder
 		r := testRenderer(t)
-		if err := r.Render(&buf, "blog_list.html", map[string]any{"Title": "Test"}); err != nil {
+		if err := r.Render(&buf, "blog_list.html", BlogListPage{Page: Page{Title: "Test"}}); err != nil {
 			t.Fatalf("Render() error = %v", err)
 		}
 		body := buf.String()

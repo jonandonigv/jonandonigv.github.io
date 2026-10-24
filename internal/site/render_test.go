@@ -23,7 +23,10 @@ func TestRenderFullPage(t *testing.T) {
 	r := testRenderer(t)
 
 	var buf bytes.Buffer
-	data := map[string]any{"Title": "Test", "Posts": []content.Post{}}
+	data := BlogListPage{
+		Page:  Page{Title: "Test"},
+		Posts: []content.Post{},
+	}
 	if err := r.Render(&buf, "blog_list.html", data); err != nil {
 		t.Fatalf("Render() error = %v", err)
 	}
@@ -46,7 +49,7 @@ func TestRenderPartial(t *testing.T) {
 		Slug:  "a-post",
 	}}
 	var buf bytes.Buffer
-	if err := r.RenderPartial(&buf, "post_list.html", map[string]any{"Posts": posts}); err != nil {
+	if err := r.RenderPartial(&buf, "post_list.html", BlogListPage{Posts: posts}); err != nil {
 		t.Fatalf("RenderPartial() error = %v", err)
 	}
 	out := buf.String()

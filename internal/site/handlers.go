@@ -14,11 +14,13 @@ type Server struct {
 	projects []content.Project
 	r        *Renderer
 	static   fs.FS
+	cfg      RenderConfig
 }
 
-// New creates a Server. static is the filesystem served under /static/.
-func New(idx *content.Index, projects []content.Project, r *Renderer, static fs.FS) *Server {
-	return &Server{index: idx, projects: projects, r: r, static: static}
+// New creates a Server. static is the filesystem served under /static/, and
+// cfg is the deployment configuration injected by the entrypoint.
+func New(idx *content.Index, projects []content.Project, r *Renderer, static fs.FS, cfg RenderConfig) *Server {
+	return &Server{index: idx, projects: projects, r: r, static: static, cfg: cfg}
 }
 
 // Routes returns the site's HTTP handler.
@@ -75,8 +77,8 @@ func (s *Server) renderPartial(w http.ResponseWriter, status int, partial string
 }
 
 // Defaults for the <head> meta + Open Graph tags in base.html. Pages pass
-// Description/OGType explicitly; the template falls back to these when a key
-// is missing so renders never leak "<no value>".
+// Description/OGType explicitly; the template falls back to these when a field
+// is empty so renders never leak "<no value>".
 const (
 	defaultDescription = "Jon Andoni — software engineer. Projects, blog deep-dives and monthly now updates."
 	ogTypeWebsite      = "website"
@@ -91,6 +93,18 @@ func descOrDefault(s string) string {
 	return defaultDescription
 }
 
+// newPage builds the shared part of a full-page view model. Canonical URLs
+// come from injected render configuration, never from process environment
+// state.
+func (s *Server) newPage(r *http.Request, title, description, ogType string) Page {
+	return Page{
+		Title:       title,
+		Description: descOrDefault(description),
+		OGType:      ogType,
+		Canonical:   s.canonicalURL(r),
+	}
+}
+
 func (s *Server) healthz(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 	w.WriteHeader(http.StatusOK)
@@ -98,13 +112,9 @@ func (s *Server) healthz(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) notFound(w http.ResponseWriter, r *http.Request) {
-	s.render(w, http.StatusNotFound, "notfound.html", map[string]any{
-		"Title":       "Not found",
-		"Description": "The page you're looking for doesn't exist.",
-		"OGType":      ogTypeWebsite,
-		"Canonical":   canonicalURL(r),
-		"NoIndex":     true,
-	})
+	p := s.newPage(r, "Not found", "The page you're looking for doesn't exist.", ogTypeWebsite)
+	p.NoIndex = true
+	s.render(w, http.StatusNotFound, "notfound.html", NotFoundPage{Page: p})
 }
 
 func (s *Server) home(w http.ResponseWriter, r *http.Request) {
@@ -118,15 +128,12 @@ func (s *Server) home(w http.ResponseWriter, r *http.Request) {
 		featured = featured[:4]
 	}
 	now, hasNow := s.index.LatestNow()
-	s.render(w, http.StatusOK, "home.html", map[string]any{
-		"Title":       "Home",
-		"Description": "Software engineer. I build things and write about how I build them.",
-		"OGType":      ogTypeWebsite,
-		"Canonical":   canonicalURL(r),
-		"Featured":    featured,
-		"Posts":       s.index.RecentNonNow(4),
-		"Now":         now,
-		"HasNow":      hasNow,
+	s.render(w, http.StatusOK, "home.html", HomePage{
+		Page:     s.newPage(r, "Home", "Software engineer. I build things and write about how I build them.", ogTypeWebsite),
+		Featured: featured,
+		Posts:    s.index.RecentNonNow(4),
+		Now:      now,
+		HasNow:   hasNow,
 	})
 }
 
@@ -135,19 +142,16 @@ func (s *Server) home(w http.ResponseWriter, r *http.Request) {
 const projectsPerRow = 4
 
 func (s *Server) projectsPage(w http.ResponseWriter, r *http.Request) {
-	s.render(w, http.StatusOK, "projects.html", map[string]any{
-		"Title":       "Projects",
-		"Description": "Projects by Jon Andoni — side projects and experiments, with write-ups.",
-		"OGType":      ogTypeWebsite,
-		"Canonical":   canonicalURL(r),
-		"Projects":    s.projects,
-		"Rows":        content.ChunkProjects(s.projects, projectsPerRow),
+	s.render(w, http.StatusOK, "projects.html", ProjectsPage{
+		Page: s.newPage(r, "Projects", "Projects by Jon Andoni — side projects and experiments, with write-ups.", ogTypeWebsite),
+		Rows: content.ChunkProjects(s.projects, projectsPerRow),
 	})
 }
 
 func (s *Server) blogList(w http.ResponseWriter, r *http.Request) {
 	filter := r.URL.Query().Get("type")
 	posts := s.index.All()
+	description := "Blog — deep-dives, project write-ups and now updates by Jon Andoni."
 	if filter != "" {
 		t := content.Type(filter)
 		if !t.Valid() {
@@ -155,17 +159,12 @@ func (s *Server) blogList(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		posts = s.index.ByType(t)
+		description = "Blog — " + filter + " posts by Jon Andoni."
 	}
-	data := map[string]any{
-		"Title":       "Blog",
-		"Description": "Blog — deep-dives, project write-ups and now updates by Jon Andoni.",
-		"OGType":      ogTypeWebsite,
-		"Canonical":   canonicalURL(r),
-		"Posts":       posts,
-		"Filter":      filter,
-	}
-	if filter != "" {
-		data["Description"] = "Blog — " + filter + " posts by Jon Andoni."
+	data := BlogListPage{
+		Page:   s.newPage(r, "Blog", description, ogTypeWebsite),
+		Posts:  posts,
+		Filter: filter,
 	}
 	if isHX(r) && !isBoosted(r) {
 		s.renderPartial(w, http.StatusOK, "blog_list_fragment.html", data)
@@ -218,13 +217,10 @@ func (s *Server) blogPost(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	s.render(w, http.StatusOK, "blog_post.html", map[string]any{
-		"Title":       p.Title,
-		"Description": descOrDefault(p.Summary),
-		"OGType":      ogTypeArticle,
-		"Canonical":   canonicalURL(r),
-		"Post":        p,
-		"Nav":         nav,
+	s.render(w, http.StatusOK, "blog_post.html", PostPage{
+		Page: s.newPage(r, p.Title, p.Summary, ogTypeArticle),
+		Post: p,
+		Nav:  nav,
 	})
 }
 
@@ -235,22 +231,16 @@ func (s *Server) seriesPage(w http.ResponseWriter, r *http.Request) {
 		s.notFound(w, r)
 		return
 	}
-	s.render(w, http.StatusOK, "series.html", map[string]any{
-		"Title":       "Series: " + name,
-		"Description": "Series: " + name + " — a multi-part project write-up by Jon Andoni.",
-		"OGType":      ogTypeWebsite,
-		"Canonical":   canonicalURL(r),
-		"Name":        name,
-		"Parts":       parts,
+	s.render(w, http.StatusOK, "series.html", SeriesPage{
+		Page:  s.newPage(r, "Series: "+name, "Series: "+name+" — a multi-part project write-up by Jon Andoni.", ogTypeWebsite),
+		Name:  name,
+		Parts: parts,
 	})
 }
 
 func (s *Server) contactPage(w http.ResponseWriter, r *http.Request) {
-	s.render(w, http.StatusOK, "contact.html", map[string]any{
-		"Title":       "Contact",
-		"Description": "Get in touch with Jon Andoni — email, GitHub, X and LinkedIn.",
-		"OGType":      ogTypeWebsite,
-		"Canonical":   canonicalURL(r),
+	s.render(w, http.StatusOK, "contact.html", ContactPage{
+		Page: s.newPage(r, "Contact", "Get in touch with Jon Andoni — email, GitHub, X and LinkedIn.", ogTypeWebsite),
 	})
 }
 
@@ -260,11 +250,8 @@ func (s *Server) nowPage(w http.ResponseWriter, r *http.Request) {
 		s.notFound(w, r)
 		return
 	}
-	s.render(w, http.StatusOK, "now.html", map[string]any{
-		"Title":       "Now",
-		"Description": descOrDefault(now.Summary),
-		"OGType":      ogTypeArticle,
-		"Canonical":   canonicalURL(r),
-		"Post":        now,
+	s.render(w, http.StatusOK, "now.html", NowPage{
+		Page: s.newPage(r, "Now", now.Summary, ogTypeArticle),
+		Post: now,
 	})
 }

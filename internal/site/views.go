@@ -1,0 +1,69 @@
+package site
+
+import "github.com/jonandonigv/portfolio-site/internal/content"
+
+// Page is the shared base embedded in every full-page view model. Its fields
+// promote, so templates keep using .Title, .Description, .OGType, .Canonical
+// and .NoIndex.
+type Page struct {
+	Title       string
+	Description string
+	OGType      string
+	Canonical   string
+	NoIndex     bool
+}
+
+// HomePage is the home composition: featured projects, recent posts and the
+// latest NOW post.
+type HomePage struct {
+	Page
+	Featured []content.Project
+	Posts    []content.Post
+	Now      content.Post
+	HasNow   bool
+}
+
+// BlogListPage drives both the full blog list and its htmx fragment so the two
+// render identically.
+type BlogListPage struct {
+	Page
+	Posts  []content.Post
+	Filter string
+}
+
+// PostPage is a single post, with optional series navigation.
+type PostPage struct {
+	Page
+	Post content.Post
+	Nav  *seriesNav
+}
+
+// SeriesPage is the ordered index of a series.
+type SeriesPage struct {
+	Page
+	Name  string
+	Parts []content.Post
+}
+
+// ProjectsPage is the showcase grid, grouped into rows so dividers can be
+// rendered between them.
+type ProjectsPage struct {
+	Page
+	Rows [][]content.Project
+}
+
+// NowPage is the latest NOW post.
+type NowPage struct {
+	Page
+	Post content.Post
+}
+
+// ContactPage is the static contact page.
+type ContactPage struct {
+	Page
+}
+
+// NotFoundPage is the styled 404.
+type NotFoundPage struct {
+	Page
+}

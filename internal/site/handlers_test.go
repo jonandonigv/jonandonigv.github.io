@@ -13,6 +13,11 @@ import (
 
 func testServer(t *testing.T, blogFiles map[string]string, projects []content.Project) http.Handler {
 	t.Helper()
+	return testServerWithConfig(t, blogFiles, projects, RenderConfig{})
+}
+
+func testServerWithConfig(t *testing.T, blogFiles map[string]string, projects []content.Project, cfg RenderConfig) http.Handler {
+	t.Helper()
 
 	dir := t.TempDir()
 	for rel, body := range blogFiles {
@@ -34,7 +39,7 @@ func testServer(t *testing.T, blogFiles map[string]string, projects []content.Pr
 		t.Fatalf("NewRenderer() error = %v", err)
 	}
 
-	s := New(idx, projects, r, os.DirFS("../../public"))
+	s := New(idx, projects, r, os.DirFS("../../public"), cfg)
 	return s.Routes()
 }
 

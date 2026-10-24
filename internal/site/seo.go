@@ -10,12 +10,12 @@ import (
 
 // SEO and crawler surface: robots.txt, sitemap.xml, RSS feed and favicon.
 //
-// Absolute URLs are derived from the request (scheme + host, honoring
-// X-Forwarded-Proto) so preview deployments get correct URLs with no extra
-// env vars.
+// Absolute URLs use the injected site base when configured; otherwise they are
+// derived from the request (scheme + host, honoring X-Forwarded-Proto) so
+// preview deployments stay self-canonical.
 
-// baseURL returns the absolute scheme://host for the request.
-func baseURL(r *http.Request) string {
+// requestBaseURL returns the absolute scheme://host for the request.
+func requestBaseURL(r *http.Request) string {
 	scheme := "http"
 	if r.TLS != nil {
 		scheme = "https"
@@ -29,18 +29,27 @@ func baseURL(r *http.Request) string {
 	return scheme + "://" + host
 }
 
+// siteBase returns the canonical absolute base: the injected site URL when
+// configured, the request-derived base otherwise.
+func (s *Server) siteBase(r *http.Request) string {
+	if s.cfg.SiteURL != "" {
+		return s.cfg.SiteURL
+	}
+	return requestBaseURL(r)
+}
+
 // canonicalURL is the absolute URL of the current request, path + query.
-func canonicalURL(r *http.Request) string {
+func (s *Server) canonicalURL(r *http.Request) string {
 	uri := r.URL.RequestURI()
 	if uri == "" {
 		uri = "/"
 	}
-	return baseURL(r) + uri
+	return s.siteBase(r) + uri
 }
 
 func (s *Server) robotsTxt(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-	w.Write([]byte("User-agent: *\nAllow: /\nSitemap: " + baseURL(r) + "/sitemap.xml\n"))
+	w.Write([]byte("User-agent: *\nAllow: /\nSitemap: " + s.siteBase(r) + "/sitemap.xml\n"))
 }
 
 type sitemapURL struct {
@@ -55,7 +64,7 @@ type sitemapDoc struct {
 }
 
 func (s *Server) sitemapXml(w http.ResponseWriter, r *http.Request) {
-	base := baseURL(r)
+	base := s.siteBase(r)
 	doc := sitemapDoc{Xmlns: "http://www.sitemaps.org/schemas/sitemap/0.9"}
 	for _, p := range []string{"/", "/projects", "/blog", "/now", "/contact"} {
 		doc.URLs = append(doc.URLs, sitemapURL{Loc: base + p})
@@ -100,7 +109,7 @@ type rssFeed struct {
 }
 
 func (s *Server) feedXml(w http.ResponseWriter, r *http.Request) {
-	base := baseURL(r)
+	base := s.siteBase(r)
 	ch := rssChannel{
 		Title:       "Jon Andoni",
 		Link:        base + "/",
