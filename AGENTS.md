@@ -92,9 +92,19 @@ go vet ./...                 # static analysis — must be clean
 gofmt -l .                   # must print nothing
 ```
 
-A task is only complete when: tests were written first (or with the change), `make check` passes, and the site still serves manually verified pages. CI runs the same three checks on PRs to the production branch.
+A task is only complete when: tests were written first (or with the change), `make check` passes, and the site still serves manually verified pages.
 
-> The `make` targets and CI workflow are added by the 2.0 build (`SPEC.md` §6.1). Until they exist, use the `go` commands directly.
+> The `make` targets are added by the 2.0 build (`SPEC.md` §6.1). Until they exist, use the `go` commands directly.
+
+### CI
+
+`.github/workflows/ci.yml` is the deployable-branch gate (`SPEC.md` §7.4). It runs on pull requests targeting a production branch (`v2` during the trial, `master` from launch) and runs exactly the three local checks on the Go toolchain pinned in `go.mod`:
+
+1. `gofmt -l .` — fails when it prints any file.
+2. `go vet ./...`
+3. `go test ./...` — the repository's own suite, including the corpus load and template parse.
+
+It holds `contents: read`, uses no secrets, runs no browser automation, and **never deploys** — Vercel builds separately. CI does not replace the manual preview and smoke checks in `SPEC.md` §6.3.
 
 ### Environment
 
