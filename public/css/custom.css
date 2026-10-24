@@ -3,8 +3,8 @@
  * Inspired by the NOW-page concept in design/ (heavy condensed display type,
  * monospace labels and body copy, serif accents, warm paper background with
  * a single teal accent). Implemented as Pico variable overrides plus a small
- * set of custom classes, so Pico's responsive grid and dark-mode machinery
- * keep working underneath.
+ * set of custom classes, so Pico's responsive grid keeps working underneath.
+ * Dark is the only palette.
  *
  * Type system (all system stacks — no webfonts, no network dependency):
  *   --font-display  heavy condensed, for heroes / headings / brand
@@ -13,20 +13,22 @@
  */
 
 :root {
-  --paper: #faf8f3;
-  --ink: #16130e;
-  --muted: #6f6a5e;
-  --line: #e3ddd0;
-  --accent: #0c8a5f;
-  --code-bg: #efe9dc;
+  /* One palette only, dark. data-theme="dark" on <html> is a marker; nothing
+     switches palettes. Contrast pairs are recorded in SPEC.md §5.1. */
+  --paper: #161310;
+  --ink: #f2ede1;
+  --muted: #a39c8b;
+  --line: #2e2a22;
+  --line-strong: #6f6a5e;
+  --accent: #2fbf8f;
+  --code-bg: #221e17;
 
   --font-display: "HelveticaNeue-CondensedBold", "Arial Narrow", "Liberation Sans Narrow", "Franklin Gothic Medium", "Franklin Gothic", Impact, Haettenschweiler, "DejaVu Sans Condensed", sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
   --font-serif: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif;
 
-  color-scheme: light;
+  color-scheme: dark;
 
-  /* Pico overrides (light). */
   --pico-background-color: var(--paper);
   --pico-color: var(--ink);
   --pico-font-family: var(--font-mono);
@@ -44,60 +46,72 @@
   --pico-blockquote-border-color: var(--ink);
 }
 
-@media only screen and (prefers-color-scheme: dark) {
-  /* Same specificity as Pico's auto-dark rule, loaded later so it wins. */
-  :root:not([data-theme="light"]) {
-    --paper: #161310;
-    --ink: #f2ede1;
-    --muted: #a39c8b;
-    --line: #2e2a22;
-    --accent: #2fbf8f;
-    --code-bg: #221e17;
-
-    color-scheme: dark;
-
-    --pico-background-color: var(--paper);
-    --pico-color: var(--ink);
-    --pico-muted-color: var(--muted);
-    --pico-muted-border-color: var(--line);
-    --pico-border-color: var(--line);
-    --pico-primary: var(--ink);
-    --pico-primary-hover: var(--ink);
-    --pico-primary-underline: var(--muted);
-    --pico-primary-hover-underline: var(--ink);
-    --pico-code-background-color: var(--code-bg);
-    --pico-code-color: var(--ink);
-    --pico-blockquote-border-color: var(--ink);
-  }
-}
-
-:root[data-theme="dark"] {
-  --paper: #161310;
-  --ink: #f2ede1;
-  --muted: #a39c8b;
-  --line: #2e2a22;
-  --accent: #2fbf8f;
-  --code-bg: #221e17;
-
-  color-scheme: dark;
-
-  --pico-background-color: var(--paper);
-  --pico-color: var(--ink);
-  --pico-muted-color: var(--muted);
-  --pico-muted-border-color: var(--line);
-  --pico-border-color: var(--line);
-  --pico-primary: var(--ink);
-  --pico-primary-hover: var(--ink);
-  --pico-primary-underline: var(--muted);
-  --pico-primary-hover-underline: var(--ink);
-  --pico-code-background-color: var(--code-bg);
-  --pico-code-color: var(--ink);
-  --pico-blockquote-border-color: var(--ink);
-}
-
+/* Paper on accent: 7.90:1. Never ink on accent. */
 ::selection {
   background: var(--accent);
-  color: #fff;
+  color: var(--paper);
+}
+
+/* ---- Focus, skip link and screen-reader-only text ---- */
+
+/* Pico's ring (rgba(1,170,255,.375) composited = 1.99:1) is replaced by a
+   >=3:1 accent ring on every interactive stop. Programmatic targets
+   (tabindex="-1", e.g. <main>) are deliberately not controls and get no ring. */
+:where(a, summary, button, [tabindex="0"]):focus-visible {
+  /* !important also beats Pico's `details.dropdown summary:focus-visible
+     { outline: 0 }`; without it the burger would have no indicator once the
+     low-contrast Pico box-shadow is removed. */
+  outline: 2px solid var(--accent) !important;
+  outline-offset: 2px;
+  box-shadow: none !important;
+}
+
+main:focus {
+  outline: none;
+}
+
+.skip-link {
+  position: absolute;
+  top: 0.75rem;
+  left: -9999px;
+  z-index: 100;
+  padding: 0.5rem 0.75rem;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+
+.skip-link:focus-visible {
+  left: 0.75rem;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Pico animates links over 0.2s; remove motion when the reader asks for it.
+   Any new animation must ship its own fallback in this block. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 /* Narrower measure than Pico's default container, closer to the concept. */
@@ -264,6 +278,28 @@ h4 {
   margin-right: 0.6rem;
 }
 
+/* Long titles, tags, handles and unbroken strings wrap instead of forcing
+   page-level horizontal scroll. Code keeps its own internal scroller. */
+.display,
+h1,
+h2,
+h3,
+.post-card-title,
+.project-card h2,
+.project-card h3,
+.series-nav a,
+.tag,
+.badge,
+.brand,
+.site-links a,
+.post-body {
+  overflow-wrap: break-word;
+}
+
+.post-body pre {
+  overflow-wrap: normal;
+}
+
 /* ---- Post body (converted markdown) ---- */
 
 .post-body {
@@ -279,8 +315,8 @@ h4 {
  *
  * markdown.go renders fenced code with html.WithClasses(true), so all
  * token colors live here — no inline styles. This keeps code blocks on
- * the themed --code-bg in both light and dark mode (the old "github"
- * inline style hardcoded #f7f7f7 plus white whitespace spans).
+ * the dark --code-bg (the old "github" inline style hardcoded #f7f7f7 plus
+ * white whitespace spans).
  *
  * Palette rules: every token color holds ≥ 4.5:1 against its --code-bg.
  * Keys (blue) vs strings (warm brown) vs numbers (green) vs keywords
@@ -329,12 +365,10 @@ pre.chroma code {
   background: transparent;
 }
 
-.chroma .hl {
-  background-color: rgba(12, 138, 95, 0.12);
-  display: block;
-}
 
-/* Light theme tokens. */
+/* Dark Chroma token set — one palette. Every token colour holds >=4.5:1
+   against --code-bg; comments on a .hl line hold 4.59:1 on the composite
+   #24382a. No light token set ships. */
 .chroma .k,
 .chroma .kc,
 .chroma .kd,
@@ -342,41 +376,52 @@ pre.chroma code {
 .chroma .kp,
 .chroma .kr,
 .chroma .kt {
-  color: #b42318;
+  color: #ff7b72;
 }
 .chroma .na,
 .chroma .nc,
 .chroma .nx,
 .chroma .n,
-.chroma .nn,
 .chroma .ge,
-.chroma .go {
-  color: #16130e;
+.chroma .go,
+.chroma .o,
+.chroma .ow,
+.chroma .or,
+.chroma .p {
+  color: #f2ede1;
 }
 .chroma .no,
 .chroma .nd,
 .chroma .ni,
 .chroma .nb,
 .chroma .nt {
-  color: #0550ae;
+  color: #79c0ff;
 }
 .chroma .nl {
-  color: #990000;
-  font-weight: bold;
+  color: #ffa657;
 }
-.chroma .bp {
-  color: #5f5a4e;
+.chroma .nn,
+.chroma .bp,
+.chroma .c,
+.chroma .ch,
+.chroma .cm,
+.chroma .c1,
+.chroma .cs,
+.chroma .cp,
+.chroma .cpf {
+  color: #a39c8b;
+  font-style: italic;
 }
 .chroma .nv,
 .chroma .vc,
 .chroma .vg,
 .chroma .vi,
 .chroma .vm {
-  color: #953800;
+  color: #ffa657;
 }
 .chroma .nf,
 .chroma .fm {
-  color: #6639ba;
+  color: #d2a8ff;
 }
 .chroma .s,
 .chroma .sa,
@@ -393,7 +438,7 @@ pre.chroma code {
 .chroma .s1,
 .chroma .ss,
 .chroma .l {
-  color: #7a4a00;
+  color: #e8b44f;
 }
 .chroma .m,
 .chroma .mb,
@@ -403,234 +448,24 @@ pre.chroma code {
 .chroma .il,
 .chroma .mo,
 .chroma .ld {
-  color: #106e3f;
+  color: #7ee787;
 }
-.chroma .o,
-.chroma .ow,
-.chroma .or {
-  color: #16130e;
-}
-.chroma .p {
-  color: #3f3a30;
-}
-.chroma .c,
-.chroma .ch,
-.chroma .cm,
-.chroma .c1,
-.chroma .cs,
-.chroma .cp,
-.chroma .cpf {
-  color: #5f5a4e;
-  font-style: italic;
-}
-.chroma .gd {
-  color: #82071e;
-  background-color: #ffebe9;
-}
-.chroma .gi {
-  color: #116329;
-  background-color: #dafbe1;
-}
-.chroma .err {
-  color: #f6f8fa;
-  background-color: #82071e;
+.chroma .hl {
+  background-color: rgba(47, 191, 143, 0.16);
+  display: block;
 }
 .chroma .gl {
   text-decoration: underline;
 }
-
-/* Dark theme tokens — same hues, lifted for the dark --code-bg.
-   Mirrors the two dark selectors used for the base palette above. */
-@media only screen and (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .chroma .k,
-  :root:not([data-theme="light"]) .chroma .kc,
-  :root:not([data-theme="light"]) .chroma .kd,
-  :root:not([data-theme="light"]) .chroma .kn,
-  :root:not([data-theme="light"]) .chroma .kp,
-  :root:not([data-theme="light"]) .chroma .kr,
-  :root:not([data-theme="light"]) .chroma .kt {
-    color: #ff7b72;
-  }
-  :root:not([data-theme="light"]) .chroma .na,
-  :root:not([data-theme="light"]) .chroma .nc,
-  :root:not([data-theme="light"]) .chroma .nx,
-  :root:not([data-theme="light"]) .chroma .n,
-  :root:not([data-theme="light"]) .chroma .ge,
-  :root:not([data-theme="light"]) .chroma .go,
-  :root:not([data-theme="light"]) .chroma .o,
-  :root:not([data-theme="light"]) .chroma .ow,
-  :root:not([data-theme="light"]) .chroma .or,
-  :root:not([data-theme="light"]) .chroma .p {
-    color: #f2ede1;
-  }
-  :root:not([data-theme="light"]) .chroma .no,
-  :root:not([data-theme="light"]) .chroma .nd,
-  :root:not([data-theme="light"]) .chroma .ni,
-  :root:not([data-theme="light"]) .chroma .nb,
-  :root:not([data-theme="light"]) .chroma .nt {
-    color: #79c0ff;
-  }
-  :root:not([data-theme="light"]) .chroma .nl {
-    color: #ffa657;
-  }
-  :root:not([data-theme="light"]) .chroma .nn,
-  :root:not([data-theme="light"]) .chroma .bp,
-  :root:not([data-theme="light"]) .chroma .c,
-  :root:not([data-theme="light"]) .chroma .ch,
-  :root:not([data-theme="light"]) .chroma .cm,
-  :root:not([data-theme="light"]) .chroma .c1,
-  :root:not([data-theme="light"]) .chroma .cs,
-  :root:not([data-theme="light"]) .chroma .cp,
-  :root:not([data-theme="light"]) .chroma .cpf {
-    color: #a39c8b;
-  }
-  :root:not([data-theme="light"]) .chroma .nv,
-  :root:not([data-theme="light"]) .chroma .vc,
-  :root:not([data-theme="light"]) .chroma .vg,
-  :root:not([data-theme="light"]) .chroma .vi,
-  :root:not([data-theme="light"]) .chroma .vm {
-    color: #ffa657;
-  }
-  :root:not([data-theme="light"]) .chroma .nf,
-  :root:not([data-theme="light"]) .chroma .fm {
-    color: #d2a8ff;
-  }
-  :root:not([data-theme="light"]) .chroma .s,
-  :root:not([data-theme="light"]) .chroma .sa,
-  :root:not([data-theme="light"]) .chroma .sb,
-  :root:not([data-theme="light"]) .chroma .sc,
-  :root:not([data-theme="light"]) .chroma .dl,
-  :root:not([data-theme="light"]) .chroma .sd,
-  :root:not([data-theme="light"]) .chroma .s2,
-  :root:not([data-theme="light"]) .chroma .se,
-  :root:not([data-theme="light"]) .chroma .sh,
-  :root:not([data-theme="light"]) .chroma .si,
-  :root:not([data-theme="light"]) .chroma .sx,
-  :root:not([data-theme="light"]) .chroma .sr,
-  :root:not([data-theme="light"]) .chroma .s1,
-  :root:not([data-theme="light"]) .chroma .ss,
-  :root:not([data-theme="light"]) .chroma .l {
-    color: #e8b44f;
-  }
-  :root:not([data-theme="light"]) .chroma .m,
-  :root:not([data-theme="light"]) .chroma .mb,
-  :root:not([data-theme="light"]) .chroma .mf,
-  :root:not([data-theme="light"]) .chroma .mh,
-  :root:not([data-theme="light"]) .chroma .mi,
-  :root:not([data-theme="light"]) .chroma .il,
-  :root:not([data-theme="light"]) .chroma .mo,
-  :root:not([data-theme="light"]) .chroma .ld {
-    color: #7ee787;
-  }
-  :root:not([data-theme="light"]) .chroma .hl {
-    background-color: rgba(47, 191, 143, 0.16);
-  }
-  :root:not([data-theme="light"]) .chroma .gd {
-    color: #ffa198;
-    background-color: #490202;
-  }
-  :root:not([data-theme="light"]) .chroma .gi {
-    color: #7ee787;
-    background-color: #0f5323;
-  }
-  :root:not([data-theme="light"]) .chroma .err {
-    color: #ffebe9;
-    background-color: #82071e;
-  }
-}
-
-:root[data-theme="dark"] .chroma .k,
-:root[data-theme="dark"] .chroma .kc,
-:root[data-theme="dark"] .chroma .kd,
-:root[data-theme="dark"] .chroma .kn,
-:root[data-theme="dark"] .chroma .kp,
-:root[data-theme="dark"] .chroma .kr,
-:root[data-theme="dark"] .chroma .kt {
-  color: #ff7b72;
-}
-:root[data-theme="dark"] .chroma .na,
-:root[data-theme="dark"] .chroma .nc,
-:root[data-theme="dark"] .chroma .nx,
-:root[data-theme="dark"] .chroma .n,
-:root[data-theme="dark"] .chroma .ge,
-:root[data-theme="dark"] .chroma .go,
-:root[data-theme="dark"] .chroma .o,
-:root[data-theme="dark"] .chroma .ow,
-:root[data-theme="dark"] .chroma .or,
-:root[data-theme="dark"] .chroma .p {
-  color: #f2ede1;
-}
-:root[data-theme="dark"] .chroma .no,
-:root[data-theme="dark"] .chroma .nd,
-:root[data-theme="dark"] .chroma .ni,
-:root[data-theme="dark"] .chroma .nb,
-:root[data-theme="dark"] .chroma .nt {
-  color: #79c0ff;
-}
-:root[data-theme="dark"] .chroma .nl {
-  color: #ffa657;
-}
-:root[data-theme="dark"] .chroma .nn,
-:root[data-theme="dark"] .chroma .bp,
-:root[data-theme="dark"] .chroma .c,
-:root[data-theme="dark"] .chroma .ch,
-:root[data-theme="dark"] .chroma .cm,
-:root[data-theme="dark"] .chroma .c1,
-:root[data-theme="dark"] .chroma .cs,
-:root[data-theme="dark"] .chroma .cp,
-:root[data-theme="dark"] .chroma .cpf {
-  color: #a39c8b;
-}
-:root[data-theme="dark"] .chroma .nv,
-:root[data-theme="dark"] .chroma .vc,
-:root[data-theme="dark"] .chroma .vg,
-:root[data-theme="dark"] .chroma .vi,
-:root[data-theme="dark"] .chroma .vm {
-  color: #ffa657;
-}
-:root[data-theme="dark"] .chroma .nf,
-:root[data-theme="dark"] .chroma .fm {
-  color: #d2a8ff;
-}
-:root[data-theme="dark"] .chroma .s,
-:root[data-theme="dark"] .chroma .sa,
-:root[data-theme="dark"] .chroma .sb,
-:root[data-theme="dark"] .chroma .sc,
-:root[data-theme="dark"] .chroma .dl,
-:root[data-theme="dark"] .chroma .sd,
-:root[data-theme="dark"] .chroma .s2,
-:root[data-theme="dark"] .chroma .se,
-:root[data-theme="dark"] .chroma .sh,
-:root[data-theme="dark"] .chroma .si,
-:root[data-theme="dark"] .chroma .sx,
-:root[data-theme="dark"] .chroma .sr,
-:root[data-theme="dark"] .chroma .s1,
-:root[data-theme="dark"] .chroma .ss,
-:root[data-theme="dark"] .chroma .l {
-  color: #e8b44f;
-}
-:root[data-theme="dark"] .chroma .m,
-:root[data-theme="dark"] .chroma .mb,
-:root[data-theme="dark"] .chroma .mf,
-:root[data-theme="dark"] .chroma .mh,
-:root[data-theme="dark"] .chroma .mi,
-:root[data-theme="dark"] .chroma .il,
-:root[data-theme="dark"] .chroma .mo,
-:root[data-theme="dark"] .chroma .ld {
-  color: #7ee787;
-}
-:root[data-theme="dark"] .chroma .hl {
-  background-color: rgba(47, 191, 143, 0.16);
-}
-:root[data-theme="dark"] .chroma .gd {
+.chroma .gd {
   color: #ffa198;
   background-color: #490202;
 }
-:root[data-theme="dark"] .chroma .gi {
+.chroma .gi {
   color: #7ee787;
   background-color: #0f5323;
 }
-:root[data-theme="dark"] .chroma .err {
+.chroma .err {
   color: #ffebe9;
   background-color: #82071e;
 }
@@ -697,6 +532,7 @@ article > footer {
   padding-left: 1.25rem;
 }
 
+.project-card h2,
 .project-card h3 {
   font-family: var(--font-serif);
   font-weight: 700;
@@ -854,7 +690,8 @@ article > footer {
 
 .filters a {
   padding: 0.25rem 0.75rem;
-  border: 1px solid var(--pico-muted-border-color);
+  /* --line would be 1.30:1; a control boundary needs >=3:1. */
+  border: 1px solid var(--line-strong);
   border-radius: 2px;
   text-decoration: none;
   font-size: 0.75rem;

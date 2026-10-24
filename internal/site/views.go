@@ -26,8 +26,9 @@ type HomePage struct {
 // render identically.
 type BlogListPage struct {
 	Page
-	Posts  []content.Post
-	Filter string
+	Posts      []content.Post
+	Filter     string
+	FilterName string // visible chip label, also the sr-only list heading
 }
 
 // PostPage is a single post, with optional series navigation.

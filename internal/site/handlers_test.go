@@ -695,7 +695,7 @@ func TestNavHxBoost(t *testing.T) {
 		if rec.Code != 200 {
 			t.Fatalf("GET / = %d, want 200", rec.Code)
 		}
-		if body := rec.Body.String(); !strings.Contains(body, `<nav hx-boost="true">`) {
+		if body := rec.Body.String(); !strings.Contains(body, `<nav aria-label="Site" hx-boost="true">`) {
 			t.Error("nav missing hx-boost=\"true\" for htmx-boosted navigation")
 		}
 	})

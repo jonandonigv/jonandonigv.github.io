@@ -16,10 +16,10 @@
         <h3>{{ .Title }}</h3>
         <p class="project-card-desc">{{ .Description }}</p>
         <footer>
-          {{ if .Repo }}<a href="{{ .Repo }}">Code</a>{{ end }} {{ if .Demo }}<a
-            href="{{ .Demo }}"
+          {{ if .Repo }}<a href="{{ .Repo }}" aria-label="Code — {{ .Title }}">Code</a>{{ end }} {{ if .Demo }}<a
+            href="{{ .Demo }}" aria-label="Live — {{ .Title }}"
             >Live</a
-          >{{ end }} {{ if .Series }}<a href="/blog/series/{{ .Series }}"
+          >{{ end }} {{ if .Series }}<a href="/blog/series/{{ .Series }}" aria-label="Write-up — {{ .Title }}"
             >Write-up</a
           >{{ end }}
         </footer>
