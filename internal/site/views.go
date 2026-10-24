@@ -13,11 +13,20 @@ type Page struct {
 	NoIndex     bool
 }
 
+// ProjectCard is a catalogue project rendered as a card. Level is the heading
+// level the surrounding page requires: h2 directly under a page h1, h3 inside a
+// home column under its section h2. Anchor adds the /projects#<slug> target.
+type ProjectCard struct {
+	content.Project
+	Level  int
+	Anchor bool
+}
+
 // HomePage is the home composition: featured projects, recent posts and the
 // newest essays.
 type HomePage struct {
 	Page
-	Featured []content.Project
+	Featured []ProjectCard
 	Recent   []content.Post
 	Essays   []content.Post
 }
@@ -52,7 +61,7 @@ type SeriesPage struct {
 // rendered between them.
 type ProjectsPage struct {
 	Page
-	Rows [][]content.Project
+	Rows [][]ProjectCard
 }
 
 // NowPage is the latest NOW post.

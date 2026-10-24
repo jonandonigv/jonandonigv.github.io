@@ -139,9 +139,14 @@ func (s *Server) home(w http.ResponseWriter, r *http.Request) {
 		essays = essays[:3]
 	}
 
+	featuredCards := make([]ProjectCard, 0, len(featured))
+	for _, p := range featured {
+		featuredCards = append(featuredCards, ProjectCard{Project: p, Level: 3})
+	}
+
 	s.render(w, http.StatusOK, "home.html", HomePage{
 		Page:     s.newPage(r, "Home", "Software engineer. I build things and write about how I build them.", ogTypeWebsite),
-		Featured: featured,
+		Featured: featuredCards,
 		Recent:   s.index.RecentExcluding(4, content.TypeNow, content.TypeEssay),
 		Essays:   essays,
 	})
@@ -152,9 +157,18 @@ func (s *Server) home(w http.ResponseWriter, r *http.Request) {
 const projectsPerRow = 4
 
 func (s *Server) projectsPage(w http.ResponseWriter, r *http.Request) {
+	rows := content.ChunkProjects(s.projects, projectsPerRow)
+	cardRows := make([][]ProjectCard, 0, len(rows))
+	for _, row := range rows {
+		cards := make([]ProjectCard, 0, len(row))
+		for _, p := range row {
+			cards = append(cards, ProjectCard{Project: p, Level: 2, Anchor: true})
+		}
+		cardRows = append(cardRows, cards)
+	}
 	s.render(w, http.StatusOK, "projects.html", ProjectsPage{
 		Page: s.newPage(r, "Projects", "Projects by Jon Andoni — side projects and experiments, with write-ups.", ogTypeWebsite),
-		Rows: content.ChunkProjects(s.projects, projectsPerRow),
+		Rows: cardRows,
 	})
 }
 
@@ -207,16 +221,36 @@ func (s *Server) blogList(w http.ResponseWriter, r *http.Request) {
 	s.render(w, http.StatusOK, "blog_list.html", data)
 }
 
-// seriesNav feeds the prev/next navigation box on series posts.
+// seriesNav feeds the prev/next navigation box on series posts. It renders
+// twice per post, so position names the two asides and their navs distinctly.
 type seriesNav struct {
-	series  string
-	parts   []content.Post
-	current int // 0-based index of the current post in parts
+	series   string
+	parts    []content.Post
+	current  int // 0-based index of the current post in parts
+	position string
 }
 
 func (n seriesNav) Series() string { return n.series }
 func (n seriesNav) Part() int      { return n.current + 1 }
 func (n seriesNav) Total() int     { return len(n.parts) }
+
+// Before and After return copies tagged with their position around the body.
+func (n seriesNav) Before() seriesNav { n.position = "before"; return n }
+func (n seriesNav) After() seriesNav  { n.position = "after"; return n }
+
+func (n seriesNav) AsideLabel() string {
+	if n.position == "after" {
+		return "Series navigation after post"
+	}
+	return "Series navigation before post"
+}
+
+func (n seriesNav) NavLabel() string {
+	if n.position == "after" {
+		return "Series parts after this post"
+	}
+	return "Series parts before this post"
+}
 
 func (n seriesNav) HasPrev() bool { return n.current > 0 }
 func (n seriesNav) HasNext() bool { return n.current < len(n.parts)-1 }

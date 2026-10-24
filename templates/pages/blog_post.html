@@ -13,10 +13,10 @@
     {{ end }}
   </header>
   {{ if .Post.Draft }}{{ template "draft_banner.html" . }}{{ end }}
-  {{ if .Nav }}{{ template "series_nav.html" .Nav }}{{ end }}
-  <section>
+  {{ if .Nav }}{{ template "series_nav.html" .Nav.Before }}{{ end }}
+  <div class="post-body">
     {{ .Post.Body }}
-  </section>
-  {{ if .Nav }}{{ template "series_nav.html" .Nav }}{{ end }}
+  </div>
+  {{ if .Nav }}{{ template "series_nav.html" .Nav.After }}{{ end }}
 </article>
 {{ end }}

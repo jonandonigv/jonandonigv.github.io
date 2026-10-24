@@ -60,7 +60,46 @@ func toHTML(src []byte) (template.HTML, error) {
 	if err := mdConverter.Renderer().Render(&buf, src, doc); err != nil {
 		return "", err
 	}
-	return template.HTML(buf.String()), nil
+	// Goldmark (without raw-HTML passthrough) can only emit <table> for a GFM
+	// table, so wrapping every pair is safe. The wrapper is focusable and
+	// named so a table wider than the viewport scrolls inside it, not the page.
+	return template.HTML(wrapTables(buf.Bytes())), nil
+}
+
+// wrapTables puts every rendered GFM table inside a focusable, named scroll
+// region. Tables are numbered so the rotor can tell them apart.
+func wrapTables(html []byte) []byte {
+	const (
+		openTable  = "<table>"
+		closeTable = "</table>"
+	)
+	if !bytes.Contains(html, []byte(openTable)) {
+		return html
+	}
+
+	var out bytes.Buffer
+	rest := html
+	table := 0
+	for {
+		start := bytes.Index(rest, []byte(openTable))
+		if start < 0 {
+			break
+		}
+		end := bytes.Index(rest[start:], []byte(closeTable))
+		if end < 0 {
+			break
+		}
+		end += len(closeTable)
+		table++
+
+		out.Write(rest[:start])
+		fmt.Fprintf(&out, `<div class="table-scroll" role="region" aria-label="Table %d" tabindex="0">`, table)
+		out.Write(rest[start : start+end])
+		out.WriteString("</div>")
+		rest = rest[start+end:]
+	}
+	out.Write(rest)
+	return out.Bytes()
 }
 
 func validateBodyHeadings(doc ast.Node) error {

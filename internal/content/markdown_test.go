@@ -30,6 +30,42 @@ func TestToHTML(t *testing.T) {
 		}
 	})
 
+	t.Run("wide tables get a focusable named scroll wrapper", func(t *testing.T) {
+		src := "| a | b |\n|---|---|\n| 1 | 2 |\n\n| c | d |\n|---|---|\n| 3 | 4 |\n"
+		html, err := toHTML([]byte(src))
+		if err != nil {
+			t.Fatalf("toHTML() error = %v", err)
+		}
+		s := string(html)
+		for _, want := range []string{
+			`<div class="table-scroll" role="region" aria-label="Table 1" tabindex="0"><table>`,
+			`<div class="table-scroll" role="region" aria-label="Table 2" tabindex="0"><table>`,
+			`</table></div>`,
+		} {
+			if !strings.Contains(s, want) {
+				t.Errorf("rendered body missing %q: %q", want, s)
+			}
+		}
+		if got := strings.Count(s, "table-scroll"); got != 2 {
+			t.Errorf("table wrapper count = %d, want 2", got)
+		}
+	})
+
+	t.Run("table markup inside a code block is not wrapped", func(t *testing.T) {
+		src := "```\n<table><tr><td>x</td></tr></table>\n```\n"
+		html, err := toHTML([]byte(src))
+		if err != nil {
+			t.Fatalf("toHTML() error = %v", err)
+		}
+		s := string(html)
+		if strings.Contains(s, "table-scroll") {
+			t.Errorf("code block content was wrapped as a table: %q", s)
+		}
+		if !strings.Contains(s, "&lt;table&gt;") {
+			t.Errorf("code block table markup was not escaped: %q", s)
+		}
+	})
+
 	t.Run("fenced code blocks use classes not inline styles", func(t *testing.T) {
 		src := "```yaml\ntitle: \"hi\"\n```\n"
 		html, err := toHTML([]byte(src))

@@ -11,20 +11,7 @@
   <section class="home-col home-col-featured">
     <h2 class="section-label">Featured projects</h2>
     <div class="home-col-stack">
-      {{ range .Featured }}
-      <article class="project-card">
-        <h3>{{ .Title }}</h3>
-        <p class="project-card-desc">{{ .Description }}</p>
-        <footer>
-          {{ if .Repo }}<a href="{{ .Repo }}" aria-label="Code — {{ .Title }}">Code</a>{{ end }} {{ if .Demo }}<a
-            href="{{ .Demo }}" aria-label="Live — {{ .Title }}"
-            >Live</a
-          >{{ end }} {{ if .WriteUpURL }}<a href="{{ .WriteUpURL }}" aria-label="Write-up — {{ .Title }}"
-            >Write-up</a
-          >{{ end }}
-        </footer>
-      </article>
-      {{ end }}
+      {{ range .Featured }}{{ template "project_card.html" . }}{{ end }}
     </div>
     <p class="home-more"><a href="/projects">All projects &rarr;</a></p>
   </section>
