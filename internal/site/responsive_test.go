@@ -187,6 +187,15 @@ func TestResponsiveStylesheetContract(t *testing.T) {
 		}
 	})
 
+	t.Run("highlighted code scrolls inside its own box", func(t *testing.T) {
+		for _, r := range rules {
+			if strings.Contains(r.selector, "pre.chroma") && r.has("overflow-x: auto;") {
+				return
+			}
+		}
+		t.Error("pre.chroma must scroll a long code line internally instead of widening the page")
+	})
+
 	t.Run("only code blocks and wrapped tables scroll internally", func(t *testing.T) {
 		if got := findRule(t, rules, "", ".table-scroll"); !got.has("overflow-x: auto;") {
 			t.Error(".table-scroll must scroll wide tables internally")

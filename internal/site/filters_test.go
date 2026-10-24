@@ -210,8 +210,8 @@ func TestBlogStatusRegion(t *testing.T) {
 		if !blogStatusOutOfBandRE.MatchString(body) {
 			t.Error("fragment status region missing hx-swap-oob=\"true\"")
 		}
-		if got := blogStatus(t, body); got != "Showing 1 posts" {
-			t.Errorf("fragment status = %q, want %q", got, "Showing 1 posts")
+		if got := blogStatus(t, body); got != "Showing 1 post" {
+			t.Errorf("fragment status = %q, want %q", got, "Showing 1 post")
 		}
 		if strings.Contains(blogContent(t, body), `id="blog-status"`) {
 			t.Error("status region is inside the swapped #blog-content wrapper")

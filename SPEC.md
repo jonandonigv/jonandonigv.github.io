@@ -369,7 +369,7 @@ type Page struct {
 
 type HomePage struct {
     Page
-    Featured []content.Project
+    Featured []ProjectCard
     Recent   []content.Post
     Essays   []content.Post
 }
@@ -380,6 +380,7 @@ type BlogListPage struct {
     Filter     string // "" | "deepdive" | "essay" | "project" | "now"
     FilterName string // "All posts" or the visible chip label
     Status     string // "Showing N posts"
+    HX         bool   // true only in a fragment response; emits autofocus on the active chip
 }
 
 type PostPage struct {
@@ -390,11 +391,22 @@ type PostPage struct {
 }
 
 type SeriesPage struct { Page; Name string; Parts []content.Post }
-type ProjectsPage struct { Page; Rows [][]content.Project }
+type ProjectsPage struct { Page; Rows [][]ProjectCard }
 type NowPage struct { Page; Post content.Post }
 type ContactPage struct{ Page }
 type NotFoundPage struct{ Page }
+
+// ProjectCard is a catalogue project in a page context. Level is 2 directly
+// under a page h1 and 3 inside a home column under its section h2; Anchor
+// emits the /projects#<slug> target.
+type ProjectCard struct {
+    content.Project
+    Level  int
+    Anchor bool
+}
 ```
+
+`ProjectCards(projects, level, anchor)` wraps a slice for the handlers; card heading level travels in the view data, never hard-coded in the shared partial.
 
 Card heading level is contextual: project cards use `h2` on `/projects`, `/contact` and 404 (directly under the page `h1`) and `h3` inside a home column (under its section `h2`). Pass the level in the card view data; do not hard-code one level in a shared partial.
 
@@ -939,9 +951,9 @@ Explicitly out of scope; do not build, do not partially build:
 
 ## Appendix B — File change map
 
-**Added:** `SPEC.md`, `docs/adr/0001-embed-content-in-the-binary.md`, `docs/adr/0002-project-write-up-links-derived-from-posts.md`, `docs/adr/0003-static-assets-served-by-the-go-handler.md`, `docs/research/vercel-go.md`, `docs/research/wcag-22-aa.md`, `docs/authoring.md` (build time), `docs/a11y-verification.md` (build time), `Makefile`, `.github/workflows/ci.yml`, `internal/content/testdata/stress/*`, `blogs/essays/`.
+**Added:** `SPEC.md`, `docs/adr/0001-embed-content-in-the-binary.md`, `docs/adr/0002-project-write-up-links-derived-from-posts.md`, `docs/adr/0003-static-assets-served-by-the-go-handler.md`, `docs/research/vercel-go.md`, `docs/research/wcag-22-aa.md`, `docs/authoring.md` (build time), `docs/a11y-verification.md` (build time), `Makefile`, `.github/workflows/ci.yml`, `internal/content/testdata/stress/*`, `blogs/essays/`, `templates/partials/{project_card,blog_list_content}.html`.
 
-**Changed:** `embed.go`, `cmd/server/main.go`, `internal/content/{post,loader,project,markdown}.go`, `internal/site/{handlers,render,seo,middleware}.go`, `internal/site/*_test.go`, `templates/layouts/base.html`, `templates/pages/{home,blog_list,blog_post,series,projects,contact,notfound,now}.html`, `templates/partials/{post_card,post_list,blog_filters,blog_list_fragment,series_nav}.html`, `public/css/custom.css`, `projects.yaml`, `PLAN.md`, `AGENTS.md`, `GLOSSARY.md`.
+**Changed:** `embed.go`, `cmd/server/main.go`, `internal/content/{post,loader,project,markdown}.go`, `internal/site/{handlers,render,seo,middleware}.go`, `internal/site/*_test.go`, `templates/layouts/base.html`, `templates/pages/{home,blog_list,blog_post,series,projects,contact,notfound,now}.html`, `templates/partials/{post_card,post_list,post_items,blog_filters,blog_list_fragment,series_nav}.html`, `public/css/custom.css`, `projects.yaml`, `PLAN.md`, `AGENTS.md`, `GLOSSARY.md`.
 
 **Deleted:** `blogs/deepdives/2026-06-20-mock-fourth-post.md`; the three mock project entries; every `example.com` reference.
 

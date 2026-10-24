@@ -139,10 +139,7 @@ func (s *Server) home(w http.ResponseWriter, r *http.Request) {
 		essays = essays[:3]
 	}
 
-	featuredCards := make([]ProjectCard, 0, len(featured))
-	for _, p := range featured {
-		featuredCards = append(featuredCards, ProjectCard{Project: p, Level: 3})
-	}
+	featuredCards := ProjectCards(featured, 3, false)
 
 	s.render(w, http.StatusOK, "home.html", HomePage{
 		Page:     s.newPage(r, "Home", "Software engineer. I build things and write about how I build them.", ogTypeWebsite),
@@ -160,11 +157,7 @@ func (s *Server) projectsPage(w http.ResponseWriter, r *http.Request) {
 	rows := content.ChunkProjects(s.projects, projectsPerRow)
 	cardRows := make([][]ProjectCard, 0, len(rows))
 	for _, row := range rows {
-		cards := make([]ProjectCard, 0, len(row))
-		for _, p := range row {
-			cards = append(cards, ProjectCard{Project: p, Level: 2, Anchor: true})
-		}
-		cardRows = append(cardRows, cards)
+		cardRows = append(cardRows, ProjectCards(row, 2, true))
 	}
 	s.render(w, http.StatusOK, "projects.html", ProjectsPage{
 		Page: s.newPage(r, "Projects", "Projects by Jon Andoni — side projects and experiments, with write-ups.", ogTypeWebsite),
@@ -188,6 +181,15 @@ func postTypeLabel(t content.Type) string {
 	return "All posts"
 }
 
+// postCountStatus is the announcement text for the persistent live region. It
+// singularises correctly: a status region that says "1 posts" sounds broken.
+func postCountStatus(n int) string {
+	if n == 1 {
+		return "Showing 1 post"
+	}
+	return fmt.Sprintf("Showing %d posts", n)
+}
+
 func (s *Server) blogList(w http.ResponseWriter, r *http.Request) {
 	filter := r.URL.Query().Get("type")
 	posts := s.index.All()
@@ -208,7 +210,7 @@ func (s *Server) blogList(w http.ResponseWriter, r *http.Request) {
 		Posts:      posts,
 		Filter:     filter,
 		FilterName: label,
-		Status:     fmt.Sprintf("Showing %d posts", len(posts)),
+		Status:     postCountStatus(len(posts)),
 	}
 	// Only an htmx filter swap gets the focus hint; a boosted request (now
 	// unreachable, since the nav is no longer boosted) is a full page load.
@@ -221,13 +223,31 @@ func (s *Server) blogList(w http.ResponseWriter, r *http.Request) {
 	s.render(w, http.StatusOK, "blog_list.html", data)
 }
 
+// seriesPosition names one of the two places a series block renders.
+type seriesPosition string
+
+const (
+	seriesBefore seriesPosition = "before"
+	seriesAfter  seriesPosition = "after"
+)
+
+// seriesLabels holds both accessible names for each placement, so the two
+// labels can never drift apart.
+var seriesLabels = map[seriesPosition]struct {
+	aside string
+	nav   string
+}{
+	seriesBefore: {aside: "Series navigation before post", nav: "Series parts before this post"},
+	seriesAfter:  {aside: "Series navigation after post", nav: "Series parts after this post"},
+}
+
 // seriesNav feeds the prev/next navigation box on series posts. It renders
 // twice per post, so position names the two asides and their navs distinctly.
 type seriesNav struct {
 	series   string
 	parts    []content.Post
 	current  int // 0-based index of the current post in parts
-	position string
+	position seriesPosition
 }
 
 func (n seriesNav) Series() string { return n.series }
@@ -235,22 +255,11 @@ func (n seriesNav) Part() int      { return n.current + 1 }
 func (n seriesNav) Total() int     { return len(n.parts) }
 
 // Before and After return copies tagged with their position around the body.
-func (n seriesNav) Before() seriesNav { n.position = "before"; return n }
-func (n seriesNav) After() seriesNav  { n.position = "after"; return n }
+func (n seriesNav) Before() seriesNav { n.position = seriesBefore; return n }
+func (n seriesNav) After() seriesNav  { n.position = seriesAfter; return n }
 
-func (n seriesNav) AsideLabel() string {
-	if n.position == "after" {
-		return "Series navigation after post"
-	}
-	return "Series navigation before post"
-}
-
-func (n seriesNav) NavLabel() string {
-	if n.position == "after" {
-		return "Series parts after this post"
-	}
-	return "Series parts before this post"
-}
+func (n seriesNav) AsideLabel() string { return seriesLabels[n.position].aside }
+func (n seriesNav) NavLabel() string   { return seriesLabels[n.position].nav }
 
 func (n seriesNav) HasPrev() bool { return n.current > 0 }
 func (n seriesNav) HasNext() bool { return n.current < len(n.parts)-1 }
@@ -278,7 +287,7 @@ func (s *Server) blogPost(w http.ResponseWriter, r *http.Request) {
 		if parts, ok := s.index.Series(p.Series); ok {
 			for i, part := range parts {
 				if part.Slug == p.Slug {
-					nav = &seriesNav{series: p.Series, parts: parts, current: i}
+					nav = &seriesNav{series: p.Series, parts: parts, current: i, position: seriesBefore}
 					break
 				}
 			}

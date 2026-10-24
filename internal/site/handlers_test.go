@@ -450,6 +450,28 @@ func TestNowWithoutNowPosts(t *testing.T) {
 	}
 }
 
+func TestHomeOmitsAbsentColumn(t *testing.T) {
+	// With no essays published, the home grid must render only the two
+	// populated columns and leave no empty third track to stretch.
+	files := defaultBlogFiles()
+	delete(files, "essays/2026-01-20-argument.md")
+	h := testServer(t, files, defaultProjects())
+
+	rec := do(t, h, "GET", "/", nil)
+	if rec.Code != 200 {
+		t.Fatalf("GET / = %d, want 200", rec.Code)
+	}
+	body := rec.Body.String()
+	if strings.Contains(body, "home-col-essays") {
+		t.Error("home rendered the Essays column with no essays")
+	}
+	for _, want := range []string{`class="home-columns"`, "home-col-featured", "home-col-recent"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("home missing %q", want)
+		}
+	}
+}
+
 func TestHomeRecentPostsNoFilters(t *testing.T) {
 	h := testServer(t, defaultBlogFiles(), defaultProjects())
 

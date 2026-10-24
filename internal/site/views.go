@@ -22,6 +22,15 @@ type ProjectCard struct {
 	Anchor bool
 }
 
+// ProjectCards wraps catalogue projects as cards for one page context.
+func ProjectCards(projects []content.Project, level int, anchor bool) []ProjectCard {
+	cards := make([]ProjectCard, 0, len(projects))
+	for _, p := range projects {
+		cards = append(cards, ProjectCard{Project: p, Level: level, Anchor: anchor})
+	}
+	return cards
+}
+
 // HomePage is the home composition: featured projects, recent posts and the
 // newest essays.
 type HomePage struct {

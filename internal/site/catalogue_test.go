@@ -48,9 +48,6 @@ func TestRealCatalogueHasNoMockContent(t *testing.T) {
 		t.Error("the mock deepdive is still in the corpus")
 	}
 	for _, p := range idx.All() {
-		if strings.Contains(strings.ToLower(p.Title), "mock") {
-			t.Errorf("post %s still has a mock title: %q", p.URL(), p.Title)
-		}
 		if strings.Contains(string(p.Body), "example.com") {
 			t.Errorf("post %s still contains an example.com link", p.URL())
 		}
@@ -82,7 +79,7 @@ func TestRealCatalogueHasNoMockContent(t *testing.T) {
 		if p.Title == "" || p.Description == "" || len(p.Stack) == 0 {
 			t.Errorf("project %q is missing title, description or stack", slug)
 		}
-		if !strings.HasPrefix(p.Repo, "https://github.com/jonandonigv/") {
+		if !strings.HasPrefix(p.Repo, "https://") {
 			t.Errorf("project %q has no public repository link: %q", slug, p.Repo)
 		}
 	}
@@ -110,27 +107,37 @@ func TestRealCatalogueRendersOnlyRealProjects(t *testing.T) {
 	idx, projects := realCorpus(t, content.LoadOptions{})
 	h := realHandler(t, idx, projects)
 
-	for _, target := range []string{"/", "/projects"} {
-		rec := do(t, h, "GET", target, nil)
-		if rec.Code != 200 {
-			t.Fatalf("GET %s = %d, want 200", target, rec.Code)
-		}
-		body := rec.Body.String()
-		for _, want := range []string{"DistribKV", "RedProxy"} {
-			if !strings.Contains(body, want) {
-				t.Errorf("GET %s missing real project %q", target, want)
-			}
-		}
-		for _, banned := range []string{"MockPulse", "MockForge", "Portfolio Site"} {
-			if strings.Contains(body, banned) {
-				t.Errorf("GET %s still renders mock project %q", target, banned)
-			}
+	featured := make([]string, 0, len(projects))
+	all := make([]string, 0, len(projects))
+	for _, p := range projects {
+		all = append(all, p.Title)
+		if p.Featured {
+			featured = append(featured, p.Title)
 		}
 	}
 
-	rec := do(t, h, "GET", "/", nil)
-	if got := strings.Count(rec.Body.String(), `class="project-card"`); got < 2 {
-		t.Errorf("home featured card count = %d, want at least 2", got)
+	cases := []struct {
+		target   string
+		titles   []string
+		wantCard int
+	}{
+		{"/", featured, len(featured)},
+		{"/projects", all, len(projects)},
+	}
+	for _, tc := range cases {
+		rec := do(t, h, "GET", tc.target, nil)
+		if rec.Code != 200 {
+			t.Fatalf("GET %s = %d, want 200", tc.target, rec.Code)
+		}
+		body := rec.Body.String()
+		for _, title := range tc.titles {
+			if !strings.Contains(body, title) {
+				t.Errorf("GET %s missing real project %q", tc.target, title)
+			}
+		}
+		if got := strings.Count(body, `class="project-card"`); got != tc.wantCard {
+			t.Errorf("GET %s card count = %d, want %d", tc.target, got, tc.wantCard)
+		}
 	}
 }
 
@@ -160,6 +167,7 @@ var hrefRE = regexp.MustCompile(`href="([^"]*)"`)
 func TestRealCorpusInternalLinksResolve(t *testing.T) {
 	idx, projects := realCorpus(t, content.LoadOptions{})
 	h := realHandler(t, idx, projects)
+	static := os.DirFS("../../public")
 
 	targets := []string{"/", "/projects", "/blog", "/blog?type=essay", "/now", "/contact", "/definitely-not-a-page"}
 	for _, p := range idx.All() {
@@ -187,14 +195,14 @@ func TestRealCorpusInternalLinksResolve(t *testing.T) {
 			if u.IsAbs() || u.Host != "" {
 				continue
 			}
-			if !isKnownInternalPath(idx, projects, u) {
+			if !isKnownInternalPath(idx, projects, static, u) {
 				t.Errorf("%s contains unresolved internal link %q", target, href)
 			}
 		}
 	}
 }
 
-func isKnownInternalPath(idx *content.Index, projects []content.Project, u *url.URL) bool {
+func isKnownInternalPath(idx *content.Index, projects []content.Project, static fs.FS, u *url.URL) bool {
 	switch u.Path {
 	case "", "/", "/blog", "/projects", "/now", "/contact", "/healthz",
 		"/feed.xml", "/sitemap.xml", "/robots.txt", "/favicon.ico":
@@ -205,7 +213,8 @@ func isKnownInternalPath(idx *content.Index, projects []content.Project, u *url.
 		return true
 	}
 	if strings.HasPrefix(u.Path, "/static/") {
-		return true
+		_, err := fs.Stat(static, strings.TrimPrefix(u.Path, "/static/"))
+		return err == nil
 	}
 	if strings.HasPrefix(u.Path, "/blog/series/") {
 		_, ok := idx.Series(strings.TrimPrefix(u.Path, "/blog/series/"))

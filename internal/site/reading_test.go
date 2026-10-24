@@ -166,14 +166,12 @@ func TestProjectCardHeadingLevelsAreContextual(t *testing.T) {
 	}{
 		{"home column", "/", "3"},
 		{"projects page", "/projects", "2"},
-		{"contact page", "/contact", "2"},
-		{"404 page", "/definitely-not-a-page", "2"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			rec := do(t, h, "GET", tc.target, nil)
-			if rec.Code != 200 && rec.Code != 404 {
-				t.Fatalf("GET %s = %d, want 200 or 404", tc.target, rec.Code)
+			if rec.Code != 200 {
+				t.Fatalf("GET %s = %d, want 200", tc.target, rec.Code)
 			}
 			levels := headingLevels(t, rec.Body.String())
 			if len(levels) == 0 {
@@ -182,6 +180,29 @@ func TestProjectCardHeadingLevelsAreContextual(t *testing.T) {
 			for _, got := range levels {
 				if got != tc.want {
 					t.Errorf("project card heading level = h%s, want h%s", got, tc.want)
+				}
+			}
+		})
+	}
+}
+
+func TestContactAnd404CardHeadingsStaySecondLevel(t *testing.T) {
+	h := testServer(t, defaultBlogFiles(), defaultProjects())
+	for _, tc := range []struct {
+		name   string
+		target string
+	}{
+		{"contact page", "/contact"},
+		{"404 page", "/definitely-not-a-page"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			rec := do(t, h, "GET", tc.target, nil)
+			if rec.Code != 200 && rec.Code != 404 {
+				t.Fatalf("GET %s = %d, want 200 or 404", tc.target, rec.Code)
+			}
+			for _, level := range headingLevels(t, rec.Body.String()) {
+				if level != "2" {
+					t.Errorf("card heading level = h%s, want h2", level)
 				}
 			}
 		})
