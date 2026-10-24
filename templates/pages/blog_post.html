@@ -12,6 +12,7 @@
     <p class="post-project"><a href="/projects#{{ .Slug }}">Part of {{ .Title }}</a></p>
     {{ end }}
   </header>
+  {{ if .Post.Draft }}{{ template "draft_banner.html" . }}{{ end }}
   {{ if .Nav }}{{ template "series_nav.html" .Nav }}{{ end }}
   <section>
     {{ .Post.Body }}

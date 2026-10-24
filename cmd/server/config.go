@@ -1,6 +1,21 @@
 package main
 
-import "github.com/jonandonigv/portfolio-site/internal/site"
+import (
+	"fmt"
+
+	"github.com/jonandonigv/portfolio-site/internal/site"
+)
+
+// validateDraftPreview refuses to start when drafts are enabled on a
+// production deployment. The platform reports its environment through
+// VERCEL_ENV; enabling PREVIEW_DRAFTS there would expose unpublished work, so
+// the conflict is fatal and names both variables.
+func validateDraftPreview(previewDrafts bool, vercelEnv string) error {
+	if previewDrafts && vercelEnv == "production" {
+		return fmt.Errorf("PREVIEW_DRAFTS=true cannot be used with VERCEL_ENV=production: drafts must never be served in production")
+	}
+	return nil
+}
 
 // newRenderConfig maps process environment values to the render configuration
 // the site server consumes. It validates the configured base so an invalid

@@ -19,6 +19,13 @@ func testServer(t *testing.T, blogFiles map[string]string, projects []content.Pr
 
 func testServerWithConfig(t *testing.T, blogFiles map[string]string, projects []content.Project, cfg RenderConfig) http.Handler {
 	t.Helper()
+	return testServerWithLoad(t, blogFiles, projects, cfg, content.LoadOptions{})
+}
+
+// testServerWithLoad builds a server over fixture content with explicit load
+// options, so draft preview behaviour can be exercised through real handlers.
+func testServerWithLoad(t *testing.T, blogFiles map[string]string, projects []content.Project, cfg RenderConfig, opts content.LoadOptions) http.Handler {
+	t.Helper()
 
 	dir := t.TempDir()
 	for rel, body := range blogFiles {
@@ -30,7 +37,7 @@ func testServerWithConfig(t *testing.T, blogFiles map[string]string, projects []
 			t.Fatal(err)
 		}
 	}
-	idx, err := content.Load(os.DirFS(dir))
+	idx, err := content.Load(os.DirFS(dir), opts)
 	if err != nil {
 		t.Fatalf("content.Load() error = %v", err)
 	}
@@ -722,7 +729,7 @@ func TestProjectCardsDeriveWriteUpLinks(t *testing.T) {
 	if !strings.Contains(seriesCard, `href="/blog/series/distribkv-build"`) {
 		t.Error("series project card does not link to the series index")
 	}
-	if !strings.Contains(seriesCard, `aria-label="Read the DistribKV write-up"`) {
+	if !strings.Contains(seriesCard, `aria-label="Write-up — DistribKV"`) {
 		t.Error("series project card write-up link lacks project context")
 	}
 
@@ -794,7 +801,7 @@ func TestNavHxBoost(t *testing.T) {
 		if rec.Code != 200 {
 			t.Fatalf("GET / = %d, want 200", rec.Code)
 		}
-		if body := rec.Body.String(); !strings.Contains(body, `<nav hx-boost="true">`) {
+		if body := rec.Body.String(); !strings.Contains(body, `<nav aria-label="Site" hx-boost="true">`) {
 			t.Error("nav missing hx-boost=\"true\" for htmx-boosted navigation")
 		}
 	})

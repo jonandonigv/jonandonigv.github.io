@@ -1,5 +1,5 @@
 {{ define "blog_filters.html" }}
-<div id="blog-filters" class="filters" role="group">
+<div id="blog-filters" class="filters" role="group" aria-label="Filter posts by type">
   <a href="/blog" {{ if not .Filter }}aria-current="true"{{ end }}
      hx-get="/blog" hx-target="#blog-content" hx-swap="outerHTML" hx-push-url="true">All posts</a>
   <a href="/blog?type=essay" {{ if eq .Filter "essay" }}aria-current="true"{{ end }}

@@ -33,7 +33,7 @@ public/                   # static assets served at /static/ (css, js, images)
 docs/
   adr/                    # architecture decision records
   research/               # sourced research behind 2.0 decisions
-  authoring.md            # author-facing workflow (created during the 2.0 build)
+  authoring.md            # author-facing workflow (commands, drafts, images, ship path)
 ```
 
 Conventions:
@@ -93,8 +93,6 @@ gofmt -l .                   # must print nothing
 ```
 
 A task is only complete when: tests were written first (or with the change), `make check` passes, and the site still serves manually verified pages.
-
-> The `make` targets are added by the 2.0 build (`SPEC.md` §6.1). Until they exist, use the `go` commands directly.
 
 ### CI
 

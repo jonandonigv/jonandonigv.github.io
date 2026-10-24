@@ -157,9 +157,26 @@ func (s *Server) projectsPage(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// postTypeLabel is the visible chip label for a post type, reused as the blog
+// list's accessible heading so card headings (h3) never skip a level.
+func postTypeLabel(t content.Type) string {
+	switch t {
+	case content.TypeEssay:
+		return "Essays"
+	case content.TypeDeepDive:
+		return "Deepdives"
+	case content.TypeProject:
+		return "Projects"
+	case content.TypeNow:
+		return "Now"
+	}
+	return "All posts"
+}
+
 func (s *Server) blogList(w http.ResponseWriter, r *http.Request) {
 	filter := r.URL.Query().Get("type")
 	posts := s.index.All()
+	label := postTypeLabel("")
 	description := "Blog — deep-dives, project write-ups and now updates by Jon Andoni."
 	if filter != "" {
 		t := content.Type(filter)
@@ -168,12 +185,14 @@ func (s *Server) blogList(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		posts = s.index.ByType(t)
+		label = postTypeLabel(t)
 		description = "Blog — " + filter + " posts by Jon Andoni."
 	}
 	data := BlogListPage{
-		Page:   s.newPage(r, "Blog", description, ogTypeWebsite),
-		Posts:  posts,
-		Filter: filter,
+		Page:       s.newPage(r, "Blog", description, ogTypeWebsite),
+		Posts:      posts,
+		Filter:     filter,
+		FilterName: label,
 	}
 	if isHX(r) && !isBoosted(r) {
 		s.renderPartial(w, http.StatusOK, "blog_list_fragment.html", data)
@@ -233,8 +252,10 @@ func (s *Server) blogPost(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	page := s.newPage(r, p.Title, p.Summary, ogTypeArticle)
+	page.NoIndex = p.Draft
 	s.render(w, http.StatusOK, "blog_post.html", PostPage{
-		Page:    s.newPage(r, p.Title, p.Summary, ogTypeArticle),
+		Page:    page,
 		Post:    p,
 		Nav:     nav,
 		Project: project,

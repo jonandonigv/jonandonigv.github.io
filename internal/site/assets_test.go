@@ -1,6 +1,9 @@
 package site
 
 import (
+	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -134,5 +137,39 @@ func TestStaticUnknownFileKeepsFileServer404(t *testing.T) {
 	}
 	if got := rec.Header().Get("Cache-Control"); got != "" {
 		t.Errorf("missing static file Cache-Control = %q, want none so the miss is not cached", got)
+	}
+}
+
+// In dev, /static/ serves os.DirFS, so an edited stylesheet or a new image is
+// visible on the next request without restarting the server.
+func TestDevStaticServesFileEditsPerRequest(t *testing.T) {
+	dir := t.TempDir()
+	file := filepath.Join(dir, "css", "custom.css")
+	if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(file, []byte("body{color:red}"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	h := staticHandler(os.DirFS(dir), nil)
+	get := func() string {
+		t.Helper()
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest("GET", "/static/css/custom.css", nil))
+		if rec.Code != 200 {
+			t.Fatalf("GET /static/css/custom.css = %d, want 200", rec.Code)
+		}
+		return rec.Body.String()
+	}
+
+	if got := get(); got != "body{color:red}" {
+		t.Fatalf("first response = %q, want the original file", got)
+	}
+	if err := os.WriteFile(file, []byte("body{color:blue}"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if got := get(); got != "body{color:blue}" {
+		t.Errorf("response after edit = %q, want the edited file read per request", got)
 	}
 }

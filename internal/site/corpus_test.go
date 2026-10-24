@@ -13,7 +13,7 @@ import (
 // and every real route must render. It runs against disk, mirroring DEV=true.
 func TestRealCorpusLoadsAndRenders(t *testing.T) {
 	root := os.DirFS("../..")
-	idx, err := content.Load(root)
+	idx, err := content.Load(root, content.LoadOptions{})
 	if err != nil {
 		t.Fatalf("content.Load(real corpus) error = %v", err)
 	}

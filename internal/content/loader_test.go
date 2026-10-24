@@ -33,7 +33,7 @@ func TestLoad(t *testing.T) {
 		writeFile(t, filepath.Join(dir, "blogs", "deepdives"), "2026-03-01-new.md", fm("New", "2026-03-01", "deepdive", ""))
 		writeFile(t, filepath.Join(dir, "blogs", "now"), "2026-02-01-now.md", fm("Now Feb", "2026-02-01", "now", ""))
 
-		idx, err := Load(os.DirFS(dir))
+		idx, err := Load(os.DirFS(dir), LoadOptions{})
 		if err != nil {
 			t.Fatalf("Load() error = %v", err)
 		}
@@ -53,7 +53,7 @@ func TestLoad(t *testing.T) {
 		dir := t.TempDir()
 		writeFile(t, filepath.Join(dir, "blogs", "essays"), "2026-01-01-argument.md", fm("Argument", "2026-01-01", "essay", ""))
 
-		idx, err := Load(os.DirFS(dir))
+		idx, err := Load(os.DirFS(dir), LoadOptions{})
 		if err != nil {
 			t.Fatalf("Load() error = %v", err)
 		}
@@ -69,7 +69,7 @@ func TestLoad(t *testing.T) {
 		writeFile(t, filepath.Join(dir, "blogs", "now"), "2026-03-01-draft.md", fm("Draft", "2026-03-01", "now", "draft: true\n"))
 		writeFile(t, filepath.Join(dir, "blogs", "now"), "notes.txt", "not a post")
 
-		idx, err := Load(os.DirFS(dir))
+		idx, err := Load(os.DirFS(dir), LoadOptions{})
 		if err != nil {
 			t.Fatalf("Load() error = %v", err)
 		}
@@ -78,12 +78,57 @@ func TestLoad(t *testing.T) {
 		}
 	})
 
+	t.Run("IncludeDrafts makes drafts visible to every query", func(t *testing.T) {
+		dir := t.TempDir()
+		writeFile(t, filepath.Join(dir, "blogs", "deepdives"), "2026-01-05-http.md", fm("HTTP", "2026-01-05", "deepdive", ""))
+		writeFile(t, filepath.Join(dir, "blogs", "deepdives"), "2026-02-01-hidden.md", fm("Hidden", "2026-02-01", "deepdive", "draft: true\n"))
+		writeFile(t, filepath.Join(dir, "blogs", "essays"), "2026-03-01-thought.md", fm("Thought", "2026-03-01", "essay", "draft: true\n"))
+		writeFile(t, filepath.Join(dir, "blogs", "projects"), "2026-04-01-part.md", fm("Part", "2026-04-01", "project", "series: hidden\nseriesPart: 1\ndraft: true\n"))
+		writeFile(t, filepath.Join(dir, "blogs", "now"), "2026-04-15-april.md", fm("April Now", "2026-04-15", "now", ""))
+		writeFile(t, filepath.Join(dir, "blogs", "now"), "2026-05-01-may.md", fm("May Draft", "2026-05-01", "now", "draft: true\n"))
+
+		idx, err := Load(os.DirFS(dir), LoadOptions{IncludeDrafts: true})
+		if err != nil {
+			t.Fatalf("Load() error = %v", err)
+		}
+		if got := len(idx.All()); got != 6 {
+			t.Errorf("len(All()) = %d, want 6 including drafts", got)
+		}
+		if p, ok := idx.Find(TypeDeepDive, "hidden"); !ok || !p.Draft {
+			t.Errorf("Find(deepdive, hidden) = %+v, %v; want a draft", p, ok)
+		}
+		if essays := idx.ByType(TypeEssay); len(essays) != 1 || essays[0].Title != "Thought" {
+			t.Errorf("ByType(essay) = %v, want the draft essay", essays)
+		}
+		if parts, ok := idx.Series("hidden"); !ok || len(parts) != 1 || !parts[0].Draft {
+			t.Errorf("Series(hidden) = %v, %v; want the draft part", parts, ok)
+		}
+		if now, ok := idx.LatestNow(); !ok || now.Title != "April Now" {
+			t.Errorf("LatestNow() = %q, %v; want April Now (the draft must not replace /now)", now.Title, ok)
+		}
+	})
+
+	t.Run("Published excludes drafts even when they were loaded", func(t *testing.T) {
+		dir := t.TempDir()
+		writeFile(t, filepath.Join(dir, "blogs", "deepdives"), "2026-01-05-http.md", fm("HTTP", "2026-01-05", "deepdive", ""))
+		writeFile(t, filepath.Join(dir, "blogs", "deepdives"), "2026-02-01-hidden.md", fm("Hidden", "2026-02-01", "deepdive", "draft: true\n"))
+
+		idx, err := Load(os.DirFS(dir), LoadOptions{IncludeDrafts: true})
+		if err != nil {
+			t.Fatalf("Load() error = %v", err)
+		}
+		published := idx.Published()
+		if len(published) != 1 || published[0].Title != "HTTP" {
+			t.Errorf("Published() = %v, want only the published post", published)
+		}
+	})
+
 	t.Run("drafts are validated even when excluded", func(t *testing.T) {
 		dir := t.TempDir()
 		writeFile(t, filepath.Join(dir, "blogs", "essays"), "2026-03-01-draft.md",
 			"---\ntitle: Draft\ndate: 2026-03-01\ntype: essay\ndraft: true\n---\n## Body\n")
 
-		_, err := Load(os.DirFS(dir))
+		_, err := Load(os.DirFS(dir), LoadOptions{})
 		if err == nil {
 			t.Fatal("Load() error = nil, want invalid draft error")
 		}
@@ -95,7 +140,7 @@ func TestLoad(t *testing.T) {
 	t.Run("empty content yields an empty index", func(t *testing.T) {
 		dir := t.TempDir()
 		writeFile(t, filepath.Join(dir, "blogs"), ".keep", "")
-		idx, err := Load(os.DirFS(dir))
+		idx, err := Load(os.DirFS(dir), LoadOptions{})
 		if err != nil {
 			t.Fatalf("Load() error = %v", err)
 		}
@@ -109,7 +154,7 @@ func TestLoad(t *testing.T) {
 		writeFile(t, filepath.Join(dir, "blogs", "deepdives"), "2026-01-05-a.md", fm("A", "2026-01-05", "deepdive", ""))
 		writeFile(t, filepath.Join(dir, "blogs", "now"), "2026-02-01-now.md", fm("Now", "2026-02-01", "now", ""))
 
-		idx, err := Load(os.DirFS(dir))
+		idx, err := Load(os.DirFS(dir), LoadOptions{})
 		if err != nil {
 			t.Fatalf("Load() error = %v", err)
 		}
@@ -123,7 +168,7 @@ func TestLoad(t *testing.T) {
 		dir := t.TempDir()
 		writeFile(t, filepath.Join(dir, "blogs", "deepdives"), "2026-01-05-a.md", fm("A", "2026-01-05", "deepdive", ""))
 
-		idx, err := Load(os.DirFS(dir))
+		idx, err := Load(os.DirFS(dir), LoadOptions{})
 		if err != nil {
 			t.Fatalf("Load() error = %v", err)
 		}
@@ -140,7 +185,7 @@ func TestLoad(t *testing.T) {
 		writeFile(t, filepath.Join(dir, "blogs", "deepdives"), "2026-01-05-same.md", fm("Deep", "2026-01-05", "deepdive", ""))
 		writeFile(t, filepath.Join(dir, "blogs", "essays"), "2026-01-05-same.md", fm("Essay", "2026-01-05", "essay", ""))
 
-		idx, err := Load(os.DirFS(dir))
+		idx, err := Load(os.DirFS(dir), LoadOptions{})
 		if err != nil {
 			t.Fatalf("Load() error = %v", err)
 		}
@@ -158,7 +203,7 @@ func TestLoad(t *testing.T) {
 		writeFile(t, filepath.Join(dir, "blogs", "projects"), "2026-01-01-p1.md", fm("Part 1", "2026-01-01", "project", "series: build\nseriesPart: 1\n"))
 		writeFile(t, filepath.Join(dir, "blogs", "projects"), "2026-02-01-solo.md", fm("Solo", "2026-02-01", "project", ""))
 
-		idx, err := Load(os.DirFS(dir))
+		idx, err := Load(os.DirFS(dir), LoadOptions{})
 		if err != nil {
 			t.Fatalf("Load() error = %v", err)
 		}
@@ -183,7 +228,7 @@ func TestLoad(t *testing.T) {
 		writeFile(t, filepath.Join(dir, "blogs", "now"), "2026-03-01-mar.md", fm("Mar", "2026-03-01", "now", ""))
 		writeFile(t, filepath.Join(dir, "blogs", "deepdives"), "2026-04-01-d.md", fm("D", "2026-04-01", "deepdive", ""))
 
-		idx, err := Load(os.DirFS(dir))
+		idx, err := Load(os.DirFS(dir), LoadOptions{})
 		if err != nil {
 			t.Fatalf("Load() error = %v", err)
 		}
@@ -196,7 +241,7 @@ func TestLoad(t *testing.T) {
 	t.Run("LatestNow with no now posts", func(t *testing.T) {
 		dir := t.TempDir()
 		writeFile(t, filepath.Join(dir, "blogs", "deepdives"), "2026-04-01-d.md", fm("D", "2026-04-01", "deepdive", ""))
-		idx, err := Load(os.DirFS(dir))
+		idx, err := Load(os.DirFS(dir), LoadOptions{})
 		if err != nil {
 			t.Fatalf("Load() error = %v", err)
 		}
@@ -211,7 +256,7 @@ func TestLoad(t *testing.T) {
 		writeFile(t, filepath.Join(dir, "blogs", "now"), "2026-02-01-b.md", fm("B", "2026-02-01", "now", ""))
 		writeFile(t, filepath.Join(dir, "blogs", "now"), "2026-03-01-c.md", fm("C", "2026-03-01", "now", ""))
 
-		idx, err := Load(os.DirFS(dir))
+		idx, err := Load(os.DirFS(dir), LoadOptions{})
 		if err != nil {
 			t.Fatalf("Load() error = %v", err)
 		}
@@ -227,7 +272,7 @@ func TestLoad(t *testing.T) {
 		writeFile(t, filepath.Join(dir, "blogs", "essays"), "2026-02-01-e.md", fm("Essay", "2026-02-01", "essay", ""))
 		writeFile(t, filepath.Join(dir, "blogs", "now"), "2026-03-01-n.md", fm("Now", "2026-03-01", "now", ""))
 
-		idx, err := Load(os.DirFS(dir))
+		idx, err := Load(os.DirFS(dir), LoadOptions{})
 		if err != nil {
 			t.Fatalf("Load() error = %v", err)
 		}
@@ -345,7 +390,7 @@ func TestLoad(t *testing.T) {
 			for rel, content := range tt.files {
 				writeFile(t, filepath.Join(dir, "blogs", filepath.Dir(rel)), filepath.Base(rel), content)
 			}
-			_, err := Load(os.DirFS(dir))
+			_, err := Load(os.DirFS(dir), LoadOptions{})
 			if err == nil {
 				t.Fatalf("Load() error = nil, want error for %s", tt.name)
 			}
@@ -364,7 +409,7 @@ func TestLoad(t *testing.T) {
 		writeFile(t, filepath.Join(dir, "blogs", "deepdives"), "2026-01-06-wrong-type.md",
 			fm("Wrong type", "2026-01-06", "now", ""))
 
-		_, err := Load(os.DirFS(dir))
+		_, err := Load(os.DirFS(dir), LoadOptions{})
 		if err == nil {
 			t.Fatal("Load() error = nil, want collected errors")
 		}
@@ -387,7 +432,7 @@ func TestLoad(t *testing.T) {
 			},
 			"projects.yaml": &fstest.MapFile{Data: []byte("projects:\n  - title: P\n")},
 		}
-		idx, err := Load(fsys)
+		idx, err := Load(fsys, LoadOptions{})
 		if err != nil {
 			t.Fatalf("Load(MapFS) error = %v", err)
 		}
@@ -397,7 +442,7 @@ func TestLoad(t *testing.T) {
 	})
 
 	t.Run("loads from testdata", func(t *testing.T) {
-		idx, err := Load(os.DirFS("testdata/valid"))
+		idx, err := Load(os.DirFS("testdata/valid"), LoadOptions{})
 		if err != nil {
 			t.Fatalf("Load(testdata) error = %v", err)
 		}

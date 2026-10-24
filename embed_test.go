@@ -14,7 +14,7 @@ import (
 // must load the corpus, parse every template and serve every route without
 // reading the repository's working tree.
 func TestEmbeddedContentServesWithoutDiskContent(t *testing.T) {
-	idx, err := content.Load(Content())
+	idx, err := content.Load(Content(), content.LoadOptions{})
 	if err != nil {
 		t.Fatalf("content.Load(embedded) error = %v", err)
 	}

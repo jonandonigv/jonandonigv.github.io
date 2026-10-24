@@ -16,9 +16,12 @@
         <h3>{{ .Title }}</h3>
         <p class="project-card-desc">{{ .Description }}</p>
         <footer>
-          {{ if .Repo }}<a href="{{ .Repo }}" aria-label="View the {{ .Title }} code">Code</a>{{ end }}
-          {{ if .Demo }}<a href="{{ .Demo }}" aria-label="Open the {{ .Title }} live site">Live</a>{{ end }}
-          {{ if .WriteUpURL }}<a href="{{ .WriteUpURL }}" aria-label="Read the {{ .Title }} write-up">Write-up</a>{{ end }}
+          {{ if .Repo }}<a href="{{ .Repo }}" aria-label="Code — {{ .Title }}">Code</a>{{ end }} {{ if .Demo }}<a
+            href="{{ .Demo }}" aria-label="Live — {{ .Title }}"
+            >Live</a
+          >{{ end }} {{ if .WriteUpURL }}<a href="{{ .WriteUpURL }}" aria-label="Write-up — {{ .Title }}"
+            >Write-up</a
+          >{{ end }}
         </footer>
       </article>
       {{ end }}

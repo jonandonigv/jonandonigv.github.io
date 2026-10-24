@@ -27,8 +27,9 @@
   <script src="{{ asset "js/htmx.min.js" }}" defer></script>
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to content</a>
   <header class="container site-header">
-    <nav hx-boost="true">
+    <nav aria-label="Site" hx-boost="true">
       <ul>
         <li><strong><a href="/" class="brand">Jon Andoni</a></strong></li>
       </ul>
@@ -49,7 +50,7 @@
       </details>
     </nav>
   </header>
-  <main class="container">
+  <main id="main" class="container" tabindex="-1">
     {{ template "content" . }}
   </main>
   <footer class="container site-footer">

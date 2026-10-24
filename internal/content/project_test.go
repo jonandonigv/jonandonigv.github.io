@@ -54,7 +54,7 @@ func indexFromPosts(t *testing.T, files map[string]string) *Index {
 	for rel, body := range files {
 		fsys["blogs/"+rel] = &fstest.MapFile{Data: []byte(body)}
 	}
-	idx, err := Load(fsys)
+	idx, err := Load(fsys, LoadOptions{})
 	if err != nil {
 		t.Fatalf("Load() error = %v", err)
 	}

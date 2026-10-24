@@ -5,15 +5,15 @@
 <div class="grid projects-grid">
   {{ range $row }}
   <article class="project-card" id="{{ .Slug }}">
-    <h3>{{ .Title }}</h3>
+    <h2>{{ .Title }}</h2>
     <p class="project-card-desc">{{ .Description }}</p>
     {{ if .Stack }}
     <p class="project-card-tags">{{ range .Stack }}<span class="tag">{{ . }}</span> {{ end }}</p>
     {{ end }}
     <footer>
-      {{ if .Repo }}<a href="{{ .Repo }}" aria-label="View the {{ .Title }} code">Code</a>{{ end }}
-      {{ if .Demo }}<a href="{{ .Demo }}" aria-label="Open the {{ .Title }} live site">Live</a>{{ end }}
-      {{ if .WriteUpURL }}<a href="{{ .WriteUpURL }}" aria-label="Read the {{ .Title }} write-up">Write-up</a>{{ end }}
+      {{ if .Repo }}<a href="{{ .Repo }}" aria-label="Code — {{ .Title }}">Code</a>{{ end }}
+      {{ if .Demo }}<a href="{{ .Demo }}" aria-label="Live — {{ .Title }}">Live</a>{{ end }}
+      {{ if .WriteUpURL }}<a href="{{ .WriteUpURL }}" aria-label="Write-up — {{ .Title }}">Write-up</a>{{ end }}
     </footer>
   </article>
   {{ end }}

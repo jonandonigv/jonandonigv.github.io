@@ -26,10 +26,19 @@ type Index struct {
 	latest *Post             // newest NOW post
 }
 
+// LoadOptions controls an index build. The default is the production view:
+// drafts are validated but excluded from the index.
+type LoadOptions struct {
+	// IncludeDrafts adds draft posts to the index so preview deployments can
+	// list them and serve them at their direct URL. It never affects
+	// validation or the crawler surfaces (feed and sitemap).
+	IncludeDrafts bool
+}
+
 // Load walks blogs/ under root, parses every markdown post and builds the
 // in-memory index. Invalid content is fatal: every broken file is collected
 // and reported in one error, each naming its content-relative path and field.
-func Load(root fs.FS) (*Index, error) {
+func Load(root fs.FS, opts LoadOptions) (*Index, error) {
 	idx := &Index{
 		byKey:  make(map[string]Post),
 		series: make(map[string][]Post),
@@ -37,7 +46,7 @@ func Load(root fs.FS) (*Index, error) {
 
 	// Uniqueness is checked for every parsed post, including drafts, so a
 	// draft cannot hide a duplicate that would surface when previews enable
-	// drafts. The indexes above hold published posts only.
+	// drafts. The indexes below hold every post the load options include.
 	seenSlugs := make(map[string]string)
 	seenParts := make(map[string]map[int]string)
 	seenSeriesProjects := make(map[string]seriesProject)
@@ -92,7 +101,7 @@ func Load(root fs.FS) (*Index, error) {
 			return nil
 		}
 		idx.corpus = append(idx.corpus, post)
-		if post.Draft {
+		if post.Draft && !opts.IncludeDrafts {
 			return nil
 		}
 		idx.insert(post)
@@ -120,7 +129,7 @@ func Load(root fs.FS) (*Index, error) {
 		sort.Slice(parts, func(i, j int) bool { return parts[i].SeriesPart < parts[j].SeriesPart })
 	}
 	for i := range idx.posts {
-		if idx.posts[i].Type == TypeNow {
+		if idx.posts[i].Type == TypeNow && !idx.posts[i].Draft {
 			p := idx.posts[i]
 			idx.latest = &p
 			break
@@ -181,7 +190,7 @@ func checkSeriesProject(seen map[string]seriesProject, p Post) error {
 			p.Series, first.project, p.Project, first.path)))
 }
 
-// insert adds a published post to the index.
+// insert adds a loaded post to the index.
 func (idx *Index) insert(p Post) {
 	key := string(p.Type) + "/" + p.Slug
 	idx.byKey[key] = p
@@ -191,8 +200,22 @@ func (idx *Index) insert(p Post) {
 	}
 }
 
-// All returns every post, newest first.
+// All returns every post in the index, newest first. When the index was built
+// with LoadOptions.IncludeDrafts, drafts are included.
 func (idx *Index) All() []Post { return idx.posts }
+
+// Published returns every published post, newest first. Drafts are omitted
+// even when the index was built with LoadOptions.IncludeDrafts: the feed and
+// sitemap are crawler surfaces and never carry drafts.
+func (idx *Index) Published() []Post {
+	out := make([]Post, 0, len(idx.posts))
+	for _, p := range idx.posts {
+		if !p.Draft {
+			out = append(out, p)
+		}
+	}
+	return out
+}
 
 // ByType returns all posts of a type, newest first.
 func (idx *Index) ByType(t Type) []Post {
@@ -227,7 +250,9 @@ func (idx *Index) SeriesNames() []string {
 	return names
 }
 
-// LatestNow returns the newest NOW post.
+// LatestNow returns the newest published NOW post. `/now` is a published
+// surface: a draft NOW never displaces it, though the draft stays reachable in
+// the blog list and at its direct URL when drafts are enabled.
 func (idx *Index) LatestNow() (Post, bool) {
 	if idx.latest == nil {
 		return Post{}, false
