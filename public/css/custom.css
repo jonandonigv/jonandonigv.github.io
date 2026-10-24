@@ -161,6 +161,13 @@ main:focus {
   display: none;
 }
 
+/* Pico gives the last nav list a negative inline margin, which makes the links
+   overhang the container between 768 and 1360px. Match its selector weight:
+   `nav ul.site-links` (0,1,2) beats `nav ul:last-of-type` (0,1,1). */
+nav ul.site-links {
+  margin-right: 0;
+}
+
 /* Level the burger with the brand text: without this the details element
    stretches to the full nav height and the button rides high. */
 .mobile-nav {
@@ -615,21 +622,30 @@ article > footer {
 }
 
 @media (min-width: 768px) {
+  /* auto-fit collapses the track of an absent section, so a home with only
+     two populated columns never shows an empty third one. */
   .home-columns {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
     gap: 0 2rem;
   }
 
-  /* Visual "|" separation between the three columns. */
+  /* Visual "|" separation between the populated columns. */
   .home-col + .home-col {
     border-left: 1px solid var(--line);
     padding-left: 2rem;
   }
 
-  /* Column headings are narrower than page headings — keep them on one line. */
+  /* Column headings are narrower than page headings. They stay free to wrap:
+     "Featured projects" fits at 768px at 1rem, and nowrap failed the 1.4.12
+     text-spacing check at every width. */
+  .home-col .section-label {
+    font-size: 1rem;
+  }
+}
+
+@media (min-width: 1024px) {
   .home-col .section-label {
     font-size: 1.25rem;
-    white-space: nowrap;
   }
 }
 
@@ -699,7 +715,11 @@ article > footer {
 
 .filters {
   display: flex;
+  /* The five chips do not fit on one 320px row; wrapping is the reflow fix,
+     not smaller padding (which would shrink the pointer targets). */
+  flex-wrap: wrap;
   gap: 0.5rem;
+  row-gap: .5rem;
   margin-bottom: 2rem;
 }
 
@@ -734,6 +754,22 @@ article > footer {
   display: flex;
   justify-content: space-between;
   gap: 1rem;
+}
+
+/* On phones the two part links need the full measure each, so they stack
+   instead of squeezing two long titles side by side. */
+@media (max-width: 575.98px) {
+  .series-nav nav {
+    flex-direction: column;
+  }
+}
+
+/* Wide tables scroll inside their own focusable box (markdown.go wraps every
+   GFM table), never the page. */
+.table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  margin-bottom: 1rem;
 }
 
 /* ---- Footer ---- */
