@@ -20,7 +20,7 @@ var folderTypes = map[string]Type{
 // Index is the in-memory store of all parsed posts.
 type Index struct {
 	posts  []Post            // published, sorted by date, newest first
-	all    []Post            // every parsed post, including drafts, for cross-validation
+	corpus []Post            // every parsed post, including drafts, for cross-validation
 	byKey  map[string]Post   // "type/slug" -> post
 	series map[string][]Post // series name -> parts ordered by seriesPart
 	latest *Post             // newest NOW post
@@ -91,7 +91,7 @@ func Load(root fs.FS) (*Index, error) {
 			errs = append(errs, err)
 			return nil
 		}
-		idx.all = append(idx.all, post)
+		idx.corpus = append(idx.corpus, post)
 		if post.Draft {
 			return nil
 		}
@@ -176,8 +176,9 @@ func checkSeriesProject(seen map[string]seriesProject, p Post) error {
 	if first.project == p.Project {
 		return nil
 	}
-	return fmt.Errorf("%s: field %q: parts of series %q disagree on project (%q vs %q) (also declared by %s)",
-		p.sourcePath, "series", p.Series, first.project, p.Project, first.path)
+	return fmt.Errorf("%s: %w", p.sourcePath, fieldError("series",
+		fmt.Sprintf("parts of series %q disagree on project (%q vs %q) (also declared by %s)",
+			p.Series, first.project, p.Project, first.path)))
 }
 
 // insert adds a published post to the index.

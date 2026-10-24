@@ -228,11 +228,8 @@ func (s *Server) blogPost(w http.ResponseWriter, r *http.Request) {
 
 	var project *content.Project
 	if p.Project != "" {
-		for i := range s.projects {
-			if s.projects[i].Slug == p.Project {
-				project = &s.projects[i]
-				break
-			}
+		if found, ok := content.FindProject(s.projects, p.Project); ok {
+			project = &found
 		}
 	}
 

@@ -706,7 +706,7 @@ func TestProjectCardsDeriveWriteUpLinks(t *testing.T) {
 			"project: redproxy\n"),
 	}
 	projects := []content.Project{
-		{Slug: "distribkv", Title: "DistribKV", Description: "series write-up"},
+		{Slug: "distribkv", Title: "DistribKV", Description: "series write-up", Featured: true},
 		{Slug: "redproxy", Title: "RedProxy", Description: "standalone write-up"},
 		{Slug: "nowrite", Title: "Archive", Description: "nothing published"},
 	}
@@ -718,27 +718,44 @@ func TestProjectCardsDeriveWriteUpLinks(t *testing.T) {
 	}
 	body := rec.Body.String()
 
-	if !strings.Contains(body, `id="distribkv"`) {
-		t.Error("project card missing its slug anchor")
-	}
-	if !strings.Contains(body, `href="/blog/series/distribkv-build"`) {
+	seriesCard := projectCard(t, body, "distribkv")
+	if !strings.Contains(seriesCard, `href="/blog/series/distribkv-build"`) {
 		t.Error("series project card does not link to the series index")
 	}
-	if !strings.Contains(body, `href="/blog/project/standalone"`) {
+	if !strings.Contains(seriesCard, `aria-label="Read the DistribKV write-up"`) {
+		t.Error("series project card write-up link lacks project context")
+	}
+
+	standaloneCard := projectCard(t, body, "redproxy")
+	if !strings.Contains(standaloneCard, `href="/blog/project/standalone"`) {
 		t.Error("standalone project card does not link to its post")
 	}
 
-	start := strings.Index(body, `id="nowrite"`)
+	if card := projectCard(t, body, "nowrite"); strings.Contains(card, "Write-up") {
+		t.Error("card without a published write-up renders a link")
+	}
+
+	homeRec := do(t, h, "GET", "/", nil)
+	if homeRec.Code != 200 {
+		t.Fatalf("GET / = %d, want 200", homeRec.Code)
+	}
+	if home := homeRec.Body.String(); !strings.Contains(home, `href="/blog/series/distribkv-build"`) {
+		t.Error("featured project card on home does not use the derived write-up link")
+	}
+}
+
+// projectCard returns the rendered <article> anchored at id.
+func projectCard(t *testing.T, body, id string) string {
+	t.Helper()
+	start := strings.Index(body, `id="`+id+`"`)
 	if start == -1 {
-		t.Fatal("project card without a write-up missing")
+		t.Fatalf("project card %q missing", id)
 	}
 	end := strings.Index(body[start:], "</article>")
 	if end == -1 {
-		t.Fatal("project card without a write-up is not closed")
+		t.Fatalf("project card %q is not closed", id)
 	}
-	if card := body[start : start+end]; strings.Contains(card, "Write-up") {
-		t.Error("card without a published write-up renders a link")
-	}
+	return body[start : start+end]
 }
 
 func TestPostProjectBacklink(t *testing.T) {
@@ -758,6 +775,14 @@ func TestPostProjectBacklink(t *testing.T) {
 		if !strings.Contains(body, want) {
 			t.Errorf("post page missing project backlink %q", want)
 		}
+	}
+
+	projectsRec := do(t, h, "GET", "/projects", nil)
+	if projectsRec.Code != 200 {
+		t.Fatalf("GET /projects = %d, want 200", projectsRec.Code)
+	}
+	if !strings.Contains(projectsRec.Body.String(), `id="redproxy"`) {
+		t.Error("post backlink target is missing from /projects")
 	}
 }
 

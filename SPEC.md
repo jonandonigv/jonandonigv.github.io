@@ -382,8 +382,9 @@ type BlogListPage struct {
 
 type PostPage struct {
     Page
-    Post content.Post
-    Nav  *seriesNav
+    Post    content.Post
+    Nav     *seriesNav
+    Project *content.Project // set when Post.Project resolves; renders the /projects#<slug> backlink
 }
 
 type SeriesPage struct { Page; Name string; Parts []content.Post }

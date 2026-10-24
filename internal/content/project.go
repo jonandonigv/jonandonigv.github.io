@@ -101,6 +101,16 @@ func LoadProjects(root fs.FS) ([]Project, error) {
 	return pf.Projects, nil
 }
 
+// FindProject returns the catalogue entry with the given slug.
+func FindProject(ps []Project, slug string) (Project, bool) {
+	for _, p := range ps {
+		if p.Slug == slug {
+			return p, true
+		}
+	}
+	return Project{}, false
+}
+
 // LinkProjects validates every post's project reference against the catalogue
 // and fills each project's derived write-up link. It is the second load phase:
 // Load knows only posts, LinkProjects joins them to projects.yaml.
@@ -112,7 +122,7 @@ func LinkProjects(idx *Index, ps []Project) ([]Project, error) {
 
 	if idx != nil {
 		var errs []error
-		for _, p := range idx.all {
+		for _, p := range idx.corpus {
 			if p.Project == "" || known[p.Project] {
 				continue
 			}
@@ -140,8 +150,10 @@ func resolveWriteUp(idx *Index, slug string) (string, WriteUpKind) {
 	bestSeries := ""
 	var bestDate time.Time
 	for _, name := range idx.SeriesNames() {
-		parts := idx.series[name]
-		if len(parts) == 0 || parts[0].Project != slug {
+		parts, ok := idx.Series(name)
+		// Load rejects a series whose parts disagree, so the first part
+		// speaks for all of them.
+		if !ok || parts[0].Project != slug {
 			continue
 		}
 		newest := parts[0].Date

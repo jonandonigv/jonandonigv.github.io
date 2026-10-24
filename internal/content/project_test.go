@@ -69,6 +69,18 @@ func projectFixtures(slugs ...string) []Project {
 	return out
 }
 
+func TestFindProject(t *testing.T) {
+	ps := []Project{{Slug: "distribkv", Title: "DistribKV"}, {Slug: "redproxy", Title: "RedProxy"}}
+
+	got, ok := FindProject(ps, "redproxy")
+	if !ok || got.Title != "RedProxy" {
+		t.Errorf("FindProject(redproxy) = %+v, %v; want RedProxy, true", got, ok)
+	}
+	if _, ok := FindProject(ps, "unknown"); ok {
+		t.Error("FindProject(unknown) ok = true, want false")
+	}
+}
+
 func TestLinkProjects(t *testing.T) {
 	t.Run("prefers a series index over a newer standalone post", func(t *testing.T) {
 		idx := indexFromPosts(t, map[string]string{
@@ -101,6 +113,21 @@ func TestLinkProjects(t *testing.T) {
 		}
 		if got[0].WriteUpURL != "/blog/series/build-b" {
 			t.Errorf("WriteUpURL = %q, want /blog/series/build-b", got[0].WriteUpURL)
+		}
+	})
+
+	t.Run("breaks equal series dates by series name", func(t *testing.T) {
+		idx := indexFromPosts(t, map[string]string{
+			"projects/2026-01-01-b.md": fm("B", "2026-01-01", "project", "series: build-b\nseriesPart: 1\nproject: distribkv\n"),
+			"projects/2026-01-01-a.md": fm("A", "2026-01-01", "project", "series: build-a\nseriesPart: 1\nproject: distribkv\n"),
+		})
+
+		got, err := LinkProjects(idx, projectFixtures("distribkv"))
+		if err != nil {
+			t.Fatalf("LinkProjects() error = %v", err)
+		}
+		if got[0].WriteUpURL != "/blog/series/build-a" {
+			t.Errorf("WriteUpURL = %q, want deterministic /blog/series/build-a", got[0].WriteUpURL)
 		}
 	})
 
