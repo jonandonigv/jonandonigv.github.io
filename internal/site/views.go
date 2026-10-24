@@ -33,8 +33,9 @@ type BlogListPage struct {
 // PostPage is a single post, with optional series navigation.
 type PostPage struct {
 	Page
-	Post content.Post
-	Nav  *seriesNav
+	Post    content.Post
+	Nav     *seriesNav
+	Project *content.Project // set when the post links to a showcase project
 }
 
 // SeriesPage is the ordered index of a series.

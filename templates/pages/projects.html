@@ -4,7 +4,7 @@
 {{ if $i }}<hr class="projects-divider">{{ end }}
 <div class="grid projects-grid">
   {{ range $row }}
-  <article class="project-card">
+  <article class="project-card"{{ if .Slug }} id="{{ .Slug }}"{{ end }}>
     <h3>{{ .Title }}</h3>
     <p class="project-card-desc">{{ .Description }}</p>
     {{ if .Stack }}
@@ -13,7 +13,7 @@
     <footer>
       {{ if .Repo }}<a href="{{ .Repo }}">Code</a>{{ end }}
       {{ if .Demo }}<a href="{{ .Demo }}">Live</a>{{ end }}
-      {{ if .Series }}<a href="/blog/series/{{ .Series }}">Write-up</a>{{ end }}
+      {{ if .WriteUpURL }}<a href="{{ .WriteUpURL }}">Write-up</a>{{ end }}
     </footer>
   </article>
   {{ end }}

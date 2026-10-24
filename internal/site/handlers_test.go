@@ -5,6 +5,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -32,6 +33,10 @@ func testServerWithConfig(t *testing.T, blogFiles map[string]string, projects []
 	idx, err := content.Load(os.DirFS(dir))
 	if err != nil {
 		t.Fatalf("content.Load() error = %v", err)
+	}
+	projects, err = content.LinkProjects(idx, projects)
+	if err != nil {
+		t.Fatalf("content.LinkProjects() error = %v", err)
 	}
 
 	r, err := NewRenderer(os.DirFS("../../templates"), false, cfg.Assets)
@@ -61,10 +66,10 @@ func defaultBlogFiles() map[string]string {
 
 func defaultProjects() []content.Project {
 	return []content.Project{{
+		Slug:        "portfolio-site",
 		Title:       "Portfolio Site",
 		Description: "This very website.",
 		Featured:    true,
-		Series:      "build",
 	}}
 }
 
@@ -575,8 +580,9 @@ func TestProjectCardFooterAlwaysRendered(t *testing.T) {
 	// footer element, so CSS can pin it to the card bottom and every
 	// card keeps the same structure.
 	projects := []content.Project{{
+		Slug:        "linkless",
 		Title:       "Linkless",
-		Description: "no repo, demo or series",
+		Description: "no repo, demo or write-up",
 	}}
 	h := testServer(t, defaultBlogFiles(), projects)
 
@@ -600,6 +606,7 @@ func TestProjectCardFooterAlwaysRendered(t *testing.T) {
 func TestProjectCardTagsAlignedHook(t *testing.T) {
 	t.Run("tags row has a styling hook", func(t *testing.T) {
 		projects := []content.Project{{
+			Slug:        "stacked",
 			Title:       "Stacked",
 			Description: "has stack tags",
 			Stack:       []string{"go", "htmx"},
@@ -618,6 +625,7 @@ func TestProjectCardTagsAlignedHook(t *testing.T) {
 
 	t.Run("card without stack keeps footer structure", func(t *testing.T) {
 		projects := []content.Project{{
+			Slug:        "nostack",
 			Title:       "Nostack",
 			Description: "no stack tags",
 			Repo:        "https://example.com/nostack",
@@ -652,6 +660,7 @@ func TestProjectsRowDividers(t *testing.T) {
 	mkProjects := func(n int) []content.Project {
 		ps := make([]content.Project, n)
 		for i := range ps {
+			ps[i].Slug = "project-" + strconv.Itoa(i)
 			ps[i].Title = "Project"
 			ps[i].Description = "desc"
 		}
@@ -684,6 +693,71 @@ func TestProjectsRowDividers(t *testing.T) {
 				t.Errorf("project-card count = %d, want %d", got, tc.count)
 			}
 		})
+	}
+}
+
+func TestProjectCardsDeriveWriteUpLinks(t *testing.T) {
+	files := map[string]string{
+		"projects/2026-01-01-series-1.md": post("Series 1", "2026-01-01", "project",
+			"series: distribkv-build\nseriesPart: 1\nproject: distribkv\n"),
+		"projects/2026-01-02-series-2.md": post("Series 2", "2026-01-02", "project",
+			"series: distribkv-build\nseriesPart: 2\nproject: distribkv\n"),
+		"projects/2026-02-01-standalone.md": post("Standalone", "2026-02-01", "project",
+			"project: redproxy\n"),
+	}
+	projects := []content.Project{
+		{Slug: "distribkv", Title: "DistribKV", Description: "series write-up"},
+		{Slug: "redproxy", Title: "RedProxy", Description: "standalone write-up"},
+		{Slug: "nowrite", Title: "Archive", Description: "nothing published"},
+	}
+	h := testServer(t, files, projects)
+
+	rec := do(t, h, "GET", "/projects", nil)
+	if rec.Code != 200 {
+		t.Fatalf("GET /projects = %d, want 200", rec.Code)
+	}
+	body := rec.Body.String()
+
+	if !strings.Contains(body, `id="distribkv"`) {
+		t.Error("project card missing its slug anchor")
+	}
+	if !strings.Contains(body, `href="/blog/series/distribkv-build"`) {
+		t.Error("series project card does not link to the series index")
+	}
+	if !strings.Contains(body, `href="/blog/project/standalone"`) {
+		t.Error("standalone project card does not link to its post")
+	}
+
+	start := strings.Index(body, `id="nowrite"`)
+	if start == -1 {
+		t.Fatal("project card without a write-up missing")
+	}
+	end := strings.Index(body[start:], "</article>")
+	if end == -1 {
+		t.Fatal("project card without a write-up is not closed")
+	}
+	if card := body[start : start+end]; strings.Contains(card, "Write-up") {
+		t.Error("card without a published write-up renders a link")
+	}
+}
+
+func TestPostProjectBacklink(t *testing.T) {
+	files := map[string]string{
+		"projects/2026-01-01-standalone.md": post("Standalone", "2026-01-01", "project",
+			"project: redproxy\n"),
+	}
+	projects := []content.Project{{Slug: "redproxy", Title: "RedProxy"}}
+	h := testServer(t, files, projects)
+
+	rec := do(t, h, "GET", "/blog/project/standalone", nil)
+	if rec.Code != 200 {
+		t.Fatalf("GET post = %d, want 200", rec.Code)
+	}
+	body := rec.Body.String()
+	for _, want := range []string{`href="/projects#redproxy"`, "RedProxy"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("post page missing project backlink %q", want)
+		}
 	}
 }
 
@@ -736,6 +810,7 @@ func TestHomeCapsFeaturedAtThreeAndRecentAtFour(t *testing.T) {
 	var projects []content.Project
 	for i := 1; i <= 6; i++ {
 		projects = append(projects, content.Project{
+			Slug:        "featured-" + strconv.Itoa(i),
 			Title:       "Featured " + string(rune('0'+i)),
 			Description: "desc",
 			Featured:    true,

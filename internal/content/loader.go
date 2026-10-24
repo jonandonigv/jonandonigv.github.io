@@ -19,7 +19,8 @@ var folderTypes = map[string]Type{
 
 // Index is the in-memory store of all parsed posts.
 type Index struct {
-	posts  []Post            // sorted by date, newest first
+	posts  []Post            // published, sorted by date, newest first
+	all    []Post            // every parsed post, including drafts, for cross-validation
 	byKey  map[string]Post   // "type/slug" -> post
 	series map[string][]Post // series name -> parts ordered by seriesPart
 	latest *Post             // newest NOW post
@@ -39,6 +40,7 @@ func Load(root fs.FS) (*Index, error) {
 	// drafts. The indexes above hold published posts only.
 	seenSlugs := make(map[string]string)
 	seenParts := make(map[string]map[int]string)
+	seenSeriesProjects := make(map[string]seriesProject)
 
 	var errs []error
 	walkErr := fs.WalkDir(root, "blogs", func(p string, d fs.DirEntry, err error) error {
@@ -85,6 +87,11 @@ func Load(root fs.FS) (*Index, error) {
 			errs = append(errs, err)
 			return nil
 		}
+		if err := checkSeriesProject(seenSeriesProjects, post); err != nil {
+			errs = append(errs, err)
+			return nil
+		}
+		idx.all = append(idx.all, post)
 		if post.Draft {
 			return nil
 		}
@@ -145,6 +152,32 @@ func checkUnique(seenSlugs map[string]string, seenParts map[string]map[int]strin
 		parts[p.SeriesPart] = p.sourcePath
 	}
 	return nil
+}
+
+// seriesProject records the project reference declared by the first part of a
+// series, so later parts can be checked against it.
+type seriesProject struct {
+	project string
+	path    string
+}
+
+// checkSeriesProject enforces that every part of a series declares the same
+// project reference (or none). Drafts take part: a disagreement is a content
+// error whether or not the parts are published.
+func checkSeriesProject(seen map[string]seriesProject, p Post) error {
+	if p.Series == "" {
+		return nil
+	}
+	first, ok := seen[p.Series]
+	if !ok {
+		seen[p.Series] = seriesProject{project: p.Project, path: p.sourcePath}
+		return nil
+	}
+	if first.project == p.Project {
+		return nil
+	}
+	return fmt.Errorf("%s: field %q: parts of series %q disagree on project (%q vs %q) (also declared by %s)",
+		p.sourcePath, "series", p.Series, first.project, p.Project, first.path)
 }
 
 // insert adds a published post to the index.

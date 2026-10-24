@@ -51,6 +51,10 @@ func main() {
 	if err != nil {
 		log.Fatalf("load projects: %v", err)
 	}
+	projects, err = content.LinkProjects(idx, projects)
+	if err != nil {
+		log.Fatalf("load content:\n%v", err)
+	}
 
 	var tmplFS, staticFS fs.FS
 	if dev {

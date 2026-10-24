@@ -45,6 +45,7 @@ type Post struct {
 	Tags       []string
 	Series     string
 	SeriesPart int
+	Project    string
 	Draft      bool
 	Body       template.HTML
 
@@ -69,6 +70,7 @@ type frontmatter struct {
 	Tags       []string
 	Series     string
 	SeriesPart int
+	Project    string
 	Draft      bool
 }
 
@@ -83,6 +85,7 @@ type rawFrontmatter struct {
 	Tags       yaml.Node `yaml:"tags"`
 	Series     yaml.Node `yaml:"series"`
 	SeriesPart yaml.Node `yaml:"seriesPart"`
+	Project    yaml.Node `yaml:"project"`
 	Draft      yaml.Node `yaml:"draft"`
 }
 
@@ -112,6 +115,9 @@ func (r rawFrontmatter) decode() (frontmatter, error) {
 		return fm, err
 	}
 	if fm.Series, err = stringField(r.Series, "series"); err != nil {
+		return fm, err
+	}
+	if fm.Project, err = stringField(r.Project, "project"); err != nil {
 		return fm, err
 	}
 	if r.Tags.Kind != 0 {
@@ -183,6 +189,7 @@ func ParsePost(sourcePath string, data []byte) (Post, error) {
 		Tags:       fm.Tags,
 		Series:     fm.Series,
 		SeriesPart: fm.SeriesPart,
+		Project:    fm.Project,
 		Draft:      fm.Draft,
 		sourcePath: sourcePath,
 	}
@@ -229,6 +236,14 @@ func (p Post) validate() error {
 	}
 	if p.Series == "" && p.SeriesPart != 0 {
 		return fieldError("seriesPart", `only allowed with "series"`)
+	}
+	if p.Project != "" {
+		if p.Type != TypeProject {
+			return fieldError("project", fmt.Sprintf("only allowed on type %q", TypeProject))
+		}
+		if !slugRE.MatchString(p.Project) {
+			return fieldError("project", fmt.Sprintf("invalid project slug %q", p.Project))
+		}
 	}
 	return nil
 }

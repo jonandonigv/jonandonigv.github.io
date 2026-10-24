@@ -96,6 +96,28 @@ Small tools compose.
 		}
 	})
 
+	t.Run("project reference parses on project posts", func(t *testing.T) {
+		raw := "---\ntitle: T\ndate: 2026-01-01\ntype: project\nsummary: s\nproject: distribkv\n---\n## Body\n"
+		p, err := ParsePost("blogs/projects/2026-01-01-distribkv.md", []byte(raw))
+		if err != nil {
+			t.Fatalf("ParsePost() error = %v", err)
+		}
+		if p.Project != "distribkv" {
+			t.Errorf("Project = %q, want distribkv", p.Project)
+		}
+	})
+
+	t.Run("project posts without a project reference are legal", func(t *testing.T) {
+		raw := "---\ntitle: T\ndate: 2026-01-01\ntype: project\nsummary: s\n---\n## Body\n"
+		p, err := ParsePost("blogs/projects/2026-01-01-archive.md", []byte(raw))
+		if err != nil {
+			t.Fatalf("ParsePost() error = %v", err)
+		}
+		if p.Project != "" {
+			t.Errorf("Project = %q, want empty", p.Project)
+		}
+	})
+
 	t.Run("draft flag is parsed", func(t *testing.T) {
 		raw := "---\ntitle: T\ndate: 2026-01-01\ntype: now\nsummary: s\ndraft: true\n---\n## Body\n"
 		p, err := ParsePost("blogs/now/2026-01-01-now.md", []byte(raw))
@@ -208,6 +230,30 @@ func TestParsePostRejectsInvalidFrontmatter(t *testing.T) {
 			path: "blogs/now/2026-01-01-x.md",
 			raw:  base("now", "series: foo\nseriesPart: 1\n"),
 			want: []string{`field "series": only allowed on type "project"`},
+		},
+		{
+			name: "project reference on a deepdive",
+			path: "blogs/deepdives/2026-01-01-x.md",
+			raw:  base("deepdive", "project: distribkv\n"),
+			want: []string{`field "project": only allowed on type "project"`},
+		},
+		{
+			name: "project reference on an essay",
+			path: "blogs/essays/2026-01-01-x.md",
+			raw:  base("essay", "project: distribkv\n"),
+			want: []string{`field "project": only allowed on type "project"`},
+		},
+		{
+			name: "project reference on a now post",
+			path: "blogs/now/2026-01-01-x.md",
+			raw:  base("now", "project: distribkv\n"),
+			want: []string{`field "project": only allowed on type "project"`},
+		},
+		{
+			name: "malformed project slug",
+			path: "blogs/projects/2026-01-01-x.md",
+			raw:  base("project", "project: Distrib KV\n"),
+			want: []string{`field "project": invalid project slug "Distrib KV"`},
 		},
 		{
 			name: "filename without a date prefix",

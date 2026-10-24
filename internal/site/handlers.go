@@ -226,10 +226,21 @@ func (s *Server) blogPost(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	var project *content.Project
+	if p.Project != "" {
+		for i := range s.projects {
+			if s.projects[i].Slug == p.Project {
+				project = &s.projects[i]
+				break
+			}
+		}
+	}
+
 	s.render(w, http.StatusOK, "blog_post.html", PostPage{
-		Page: s.newPage(r, p.Title, p.Summary, ogTypeArticle),
-		Post: p,
-		Nav:  nav,
+		Page:    s.newPage(r, p.Title, p.Summary, ogTypeArticle),
+		Post:    p,
+		Nav:     nav,
+		Project: project,
 	})
 }
 

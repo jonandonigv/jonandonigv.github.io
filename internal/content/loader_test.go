@@ -298,6 +298,33 @@ func TestLoad(t *testing.T) {
 			},
 		},
 		{
+			name: "series parts disagree on project",
+			files: map[string]string{
+				"projects/2026-01-01-p1.md": fm("P1", "2026-01-01", "project", "series: s\nseriesPart: 1\nproject: distribkv\n"),
+				"projects/2026-02-01-p2.md": fm("P2", "2026-02-01", "project", "series: s\nseriesPart: 2\nproject: redproxy\n"),
+			},
+			want: []string{
+				"blogs/projects/2026-01-01-p1.md",
+				"blogs/projects/2026-02-01-p2.md",
+				`field "series"`,
+				`series "s"`,
+				`"distribkv"`,
+				`"redproxy"`,
+			},
+		},
+		{
+			name: "series mixing a project reference and none",
+			files: map[string]string{
+				"projects/2026-01-01-p1.md": fm("P1", "2026-01-01", "project", "series: s\nseriesPart: 1\nproject: distribkv\n"),
+				"projects/2026-02-01-p2.md": fm("P2", "2026-02-01", "project", "series: s\nseriesPart: 2\n"),
+			},
+			want: []string{
+				"blogs/projects/2026-01-01-p1.md",
+				"blogs/projects/2026-02-01-p2.md",
+				`field "series"`,
+			},
+		},
+		{
 			name: "unknown subdirectory",
 			files: map[string]string{
 				"notes/2026-01-05-a.md": fm("A", "2026-01-05", "deepdive", ""),

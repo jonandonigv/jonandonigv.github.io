@@ -21,6 +21,10 @@ func TestRealCorpusLoadsAndRenders(t *testing.T) {
 	if err != nil {
 		t.Fatalf("content.LoadProjects(real corpus) error = %v", err)
 	}
+	projects, err = content.LinkProjects(idx, projects)
+	if err != nil {
+		t.Fatalf("content.LinkProjects(real corpus) error = %v", err)
+	}
 
 	renderer, err := NewRenderer(os.DirFS("../../templates"), false, nil)
 	if err != nil {

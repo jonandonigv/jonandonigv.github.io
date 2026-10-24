@@ -8,6 +8,9 @@
       {{ range .Post.Tags }}<span class="tag">#{{ . }}</span> {{ end }}
     </p>
     {{ end }}
+    {{ with .Project }}
+    <p class="post-project"><a href="/projects#{{ .Slug }}">Part of {{ .Title }}</a></p>
+    {{ end }}
   </header>
   {{ if .Nav }}{{ template "series_nav.html" .Nav }}{{ end }}
   <section>

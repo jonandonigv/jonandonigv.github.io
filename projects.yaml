@@ -1,31 +1,35 @@
 projects:
-  - title: "Portfolio Site"
+  - slug: portfolio-site
+    title: "Portfolio Site"
     description: "This very website — a server-rendered Go app with a markdown-driven blog, built with html/template and htmx."
     stack: [go, htmx, pico-css]
     repo: "https://github.com/jonandonigv/portfolio-site"
     featured: true
-    series: building-this-site
 
-  - title: "DistribKV"
+  - slug: distribkv
+    title: "DistribKV"
     description: "Distributed key-value store on a from-scratch Raft implementation in Go, leader election, log replication..."
     stack: [go, Raft, gRPC]
     repo: "https://github.com/jonandonigv/distribKV"
     featured: true
 
-  - title: "RedProxy"
+  - slug: redproxy
+    title: "RedProxy"
     description: "Reverse proxy in Go: host/path routing, round-robin & least-conn load balancing, active health checks, per-route middleware, and Prometheus metrics."
     stack: [go, net/http]
     repo: "https://github.com/jonandonigv/redProxy"
     featured: true
 
-  - title: "MockPulse"
+  - slug: mockpulse
+    title: "MockPulse"
     description: "Mock project for layout testing — realtime dashboard with mocked metrics, used to tune the featured grid with four cards."
     stack: [go, websockets, htmx]
     repo: "https://example.com/mockpulse"
     demo: "https://example.com/mockpulse/demo"
     featured: true
 
-  - title: "MockForge"
+  - slug: mockforge
+    title: "MockForge"
     description: "Second mock project for layout testing — exercises grids with more than four cards and link-less footers."
     stack: [go, htmx]
     repo: "https://example.com/mockforge"
