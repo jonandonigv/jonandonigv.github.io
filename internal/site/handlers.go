@@ -2,6 +2,7 @@ package site
 
 import (
 	"bytes"
+	"fmt"
 	"io/fs"
 	"net/http"
 
@@ -193,8 +194,13 @@ func (s *Server) blogList(w http.ResponseWriter, r *http.Request) {
 		Posts:      posts,
 		Filter:     filter,
 		FilterName: label,
+		Status:     fmt.Sprintf("Showing %d posts", len(posts)),
 	}
-	if isHX(r) && !isBoosted(r) {
+	// Only an htmx filter swap gets the focus hint; a boosted request (now
+	// unreachable, since the nav is no longer boosted) is a full page load.
+	fragment := isHX(r) && !isBoosted(r)
+	if fragment {
+		data.HX = true
 		s.renderPartial(w, http.StatusOK, "blog_list_fragment.html", data)
 		return
 	}

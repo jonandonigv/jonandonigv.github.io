@@ -29,6 +29,8 @@ type BlogListPage struct {
 	Posts      []content.Post
 	Filter     string
 	FilterName string // visible chip label, also the sr-only list heading
+	Status     string // "Showing N posts", announced from the persistent region
+	HX         bool   // true only in an htmx fragment response; emits autofocus
 }
 
 // PostPage is a single post, with optional series navigation.

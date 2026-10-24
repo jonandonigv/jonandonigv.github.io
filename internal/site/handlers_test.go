@@ -796,13 +796,19 @@ func TestPostProjectBacklink(t *testing.T) {
 func TestNavHxBoost(t *testing.T) {
 	h := testServer(t, defaultBlogFiles(), defaultProjects())
 
-	t.Run("nav is boosted for instant navigation", func(t *testing.T) {
+	t.Run("nav is not boosted", func(t *testing.T) {
+		// hx-boost swaps a page without moving focus or announcing the new
+		// document. The nav is plain links; only the blog filter swaps.
 		rec := do(t, h, "GET", "/", nil)
 		if rec.Code != 200 {
 			t.Fatalf("GET / = %d, want 200", rec.Code)
 		}
-		if body := rec.Body.String(); !strings.Contains(body, `<nav aria-label="Site" hx-boost="true">`) {
-			t.Error("nav missing hx-boost=\"true\" for htmx-boosted navigation")
+		body := rec.Body.String()
+		if strings.Contains(body, "hx-boost") {
+			t.Error("nav must not use hx-boost")
+		}
+		if !strings.Contains(body, `<nav aria-label="Site">`) {
+			t.Error("nav must stay a plain, named navigation")
 		}
 	})
 
@@ -1098,8 +1104,15 @@ func TestBlogFiltersSwapTogetherWithPosts(t *testing.T) {
 			if !(wrapIdx < filtersIdx && wrapIdx < listIdx) {
 				t.Error("filters and post list must be inside the blog-content wrapper")
 			}
-			// One atomic swap, not a targeted swap plus an OOB side-swap.
-			if strings.Contains(body, "hx-swap-oob") {
+			// One atomic swap for the filters and list, not a targeted swap
+			// plus an OOB side-swap for the chips. The status region is the
+			// one deliberate out-of-band update (it must stay outside the
+			// swapped subtree).
+			filters := body[filtersIdx:]
+			if end := strings.Index(filters, "</div>"); end != -1 {
+				filters = filters[:end]
+			}
+			if strings.Contains(filters, "hx-swap-oob") {
 				t.Error("filters must not use hx-swap-oob; they swap together with the posts")
 			}
 			if !strings.Contains(body, `hx-target="#blog-content"`) {
