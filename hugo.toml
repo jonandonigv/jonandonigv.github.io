@@ -1,5 +1,5 @@
 baseURL = "https://jonandonigv.github.io/portfolio-site/"
-languageCode = "en-us"
+locale = "en-us"
 title = "Jon Ander Onandi"
 theme = ""
 
