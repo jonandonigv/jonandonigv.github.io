@@ -1,4 +1,12 @@
-// Copy buttons for code blocks
+// Hamburger nav toggle (mobile)
+const hamburger = document.getElementById('hamburger');
+const siteNav = document.getElementById('site-nav');
+if (hamburger && siteNav) {
+  hamburger.addEventListener('click', () => {
+    const open = siteNav.classList.toggle('open');
+    hamburger.setAttribute('aria-expanded', String(open));
+  });
+}
 document.querySelectorAll('pre').forEach(pre => {
   const btn = document.createElement('button');
   btn.className = 'copy-btn';
