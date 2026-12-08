@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="{{ .Site.LanguageCode }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ block "title" . }}{{ .Site.Title }}{{ end }}</title>
+  <meta name="description" content="{{ with .Description }}{{ . }}{{ else }}{{ .Site.Params.description }}{{ end }}">
+  <link rel="stylesheet" href="{{ "css/main.css" | relURL }}">
+  <link rel="alternate" type="application/rss+xml" title="{{ .Site.Title }}" href="{{ "index.xml" | absURL }}">
+</head>
+<body>
+  <header class="site-header">
+    <a class="site-title" href="{{ .Site.BaseURL }}">{{ .Site.Title }}</a>
+    <nav>
+      <a href="{{ "projects/" | relURL }}">Projects</a>
+      <a href="{{ "blog/" | relURL }}">Blog</a>
+      <a href="{{ "now/" | relURL }}">Now</a>
+      <a href="{{ "contact/" | relURL }}">Contact</a>
+    </nav>
+  </header>
+  <main>
+    {{ block "main" . }}{{ end }}
+  </main>
+  <footer class="site-footer">
+    <p>&copy; {{ now.Year }} {{ .Site.Title }}</p>
+  </footer>
+  <script src="{{ "js/main.js" | relURL }}" defer></script>
+</body>
+</html>

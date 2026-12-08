@@ -1,0 +1,20 @@
+{{ define "title" }}Blog{{ end }}
+{{ define "main" }}
+<h1>Blog</h1>
+<div class="filters">
+  <a href="{{ "blog/" | relURL }}" class="{{ if not .Params.type }}active{{ end }}">All</a>
+  <a href="{{ "blog/?type=blog" | relURL }}">Blogs</a>
+  <a href="{{ "blog/?type=essay" | relURL }}">Essays</a>
+  <a href="{{ "blog/?type=now" | relURL }}">Now</a>
+</div>
+{{ $type := .Params.type }}
+{{ $posts := where .Site.RegularPages "Section" "blog" }}
+{{ if $type }}{{ $posts = where $posts "Params.type" $type }}{{ end }}
+{{ range $posts.ByDate.Reverse }}
+  <div class="card">
+    <h3><a href="{{ .RelPermalink }}">{{ .Title }}</a></h3>
+    <div class="meta">{{ .Date.Format "Jan 2, 2006" }} · {{ .Params.type }} · {{ .ReadingTime }} min read</div>
+    <p>{{ .Params.summary }}</p>
+  </div>
+{{ end }}
+{{ end }}

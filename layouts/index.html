@@ -1,0 +1,63 @@
+{{ define "title" }}{{ .Site.Title }}{{ end }}
+{{ define "main" }}
+<section class="hero">
+  <h1>{{ .Site.Title }}</h1>
+  <p>{{ .Site.Params.description }}</p>
+</section>
+
+{{ $projects := where .Site.RegularPages "Section" "projects" }}
+{{ $featured := where $projects "Params.featured" true }}
+{{ $recentPosts := first 4 (where (where .Site.RegularPages "Section" "blog") "Params.type" "ne" "now") }}
+{{ $essays := first 3 (where (where .Site.RegularPages "Section" "blog") "Params.type" "essay") }}
+
+<div class="columns">
+  {{ if $featured }}
+  <div class="col">
+    <h2>Featured projects</h2>
+    {{ range first 3 $featured }}
+      <div class="card">
+        <h3><a href="{{ .RelPermalink }}">{{ .Title }}</a></h3>
+        <p>{{ .Params.summary }}</p>
+        <div class="stack">{{ delimit .Params.stack " · " }}</div>
+      </div>
+    {{ end }}
+    <p><a href="{{ "projects/" | relURL }}">All projects →</a></p>
+  </div>
+  {{ end }}
+
+  <div class="col">
+    <h2>Recent posts</h2>
+    {{ range $recentPosts }}
+      <div class="card">
+        <h3><a href="{{ .RelPermalink }}">{{ .Title }}</a></h3>
+        <div class="meta">{{ .Date.Format "Jan 2, 2006" }} · {{ .Params.type }}</div>
+        <p>{{ .Params.summary }}</p>
+      </div>
+    {{ end }}
+    <p><a href="{{ "blog/" | relURL }}">All posts →</a></p>
+  </div>
+
+  <div class="col">
+    <h2>Essays</h2>
+    {{ range $essays }}
+      <div class="card">
+        <h3><a href="{{ .RelPermalink }}">{{ .Title }}</a></h3>
+        <div class="meta">{{ .Date.Format "Jan 2, 2006" }}</div>
+        <p>{{ .Params.summary }}</p>
+      </div>
+    {{ end }}
+    <p><a href="{{ "blog/?type=essay" | relURL }}">All essays →</a></p>
+  </div>
+</div>
+
+{{/* Optional /now block */}}
+{{ $now := index (first 1 (where (where .Site.RegularPages "Section" "blog") "Params.type" "now")) 0 }}
+{{ if and $now (lt (sub now.Unix $now.Date.Unix) 5184000) }}
+<section class="now-block" style="margin-top:2rem;">
+  <h2>Now</h2>
+  <p class="meta">{{ $now.Date.Format "January 2006" }}</p>
+  {{ $now.Summary }}
+  <p><a href="{{ $now.RelPermalink }}">Read more →</a></p>
+</section>
+{{ end }}
+{{ end }}

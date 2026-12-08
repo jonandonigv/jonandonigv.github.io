@@ -1,0 +1,31 @@
+baseURL = "https://jonandonigv.github.io/portfolio-site/"
+languageCode = "en-us"
+title = "Jon Ander Onandi"
+theme = ""
+
+[params]
+  author = "Jon Ander Onandi"
+  description = "Portfolio and blog."
+  github = "https://github.com/jonandonigv"
+  linkedin = "https://www.linkedin.com/in/jonandoni"
+  email = "mailto:you@example.com"
+  x = "https://x.com/yourhandle"
+  cv = "/cv.pdf"
+
+[markup]
+  [markup.highlight]
+    style = "dracula"
+    lineNos = false
+    codeFences = true
+    noClasses = false
+  [markup.goldmark]
+    [markup.goldmark.renderer]
+      unsafe = false
+
+[outputs]
+  home = ["HTML", "RSS"]
+  section = ["HTML", "RSS"]
+
+[services]
+  [services.rss]
+    limit = 20
