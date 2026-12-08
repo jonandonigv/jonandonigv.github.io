@@ -1,10 +1,10 @@
 baseURL = "https://jonandonigv.github.io/portfolio-site/"
 locale = "en-us"
-title = "Jon Ander Onandi"
+title = "Jon Andoni Galdos"
 theme = ""
 
 [params]
-  author = "Jon Ander Onandi"
+  author = "Jon Andoni Galdos"
   description = "Portfolio and blog."
   github = "https://github.com/jonandonigv"
   linkedin = "https://www.linkedin.com/in/jonandoni"
