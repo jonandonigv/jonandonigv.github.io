@@ -1,2 +1,10 @@
-design/
+# Hugo
+public/
+resources/
+.hugo_build.lock
+hugo_stats.json
+
+# OS
 .DS_Store
+
+# Go leftovers (none)

@@ -1,0 +1,16 @@
+{{ define "title" }}{{ .Title }}{{ end }}
+{{ define "main" }}
+<div class="post-layout">
+  <aside class="toc-wrap">
+    <div class="toc">{{ .TableOfContents }}</div>
+  </aside>
+  <article class="prose">
+    <h1>{{ .Title }}</h1>
+    <div class="meta">{{ .Date.Format "January 2, 2006" }} · {{ .ReadingTime }} min read</div>
+    {{ if .Params.project }}
+      <p class="meta">Project: <a href="{{ (printf "projects/%s/" .Params.project) | relURL }}">{{ .Params.project }}</a></p>
+    {{ end }}
+    {{ .Content }}
+  </article>
+</div>
+{{ end }}

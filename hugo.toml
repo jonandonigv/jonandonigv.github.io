@@ -1,0 +1,32 @@
+baseURL = "https://jonandonigv.github.io/portfolio-site/"
+locale = "en-us"
+title = "Jon Andoni Galdos"
+theme = ""
+
+[params]
+  author = "Jon Andoni Galdos"
+  description = "Portfolio and blog."
+  intro = "I build distributed systems and write about how they work. This site is a small, fast, brutalist corner of the web — projects, essays, and notes. (Mock intro — replace before deploy.)"
+  github = "https://github.com/jonandonigv"
+  linkedin = "https://www.linkedin.com/in/jonandoni"
+  email = "mailto:you@example.com"
+  x = "https://x.com/yourhandle"
+  cv = "/cv.pdf"
+
+[markup]
+  [markup.highlight]
+    style = "dracula"
+    lineNos = false
+    codeFences = true
+    noClasses = false
+  [markup.goldmark]
+    [markup.goldmark.renderer]
+      unsafe = false
+
+[outputs]
+  home = ["HTML", "RSS"]
+  section = ["HTML", "RSS"]
+
+[services]
+  [services.rss]
+    limit = 20

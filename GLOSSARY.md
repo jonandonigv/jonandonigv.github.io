@@ -4,29 +4,17 @@ The vocabulary of the site's writing. Every post does one job, and the job decid
 
 ## Post types
 
-**Deepdive**:
-A post that explains how something works, with the artifact — code, protocol, system — as its spine.
-_Avoid_: technical essay, tutorial, explainer
+**Blog**:
+A general post — anything from a technical walkthrough to a random thought. The catch-all type when a post is neither an argument-driven essay nor a dated snapshot.
+_Avoid_: article, post, deepdive
 
 **Essay**:
-A post whose spine is an argument or an exploration rather than an artifact. Test: strip the code — if the argument still stands, it's an essay; if the post collapses, it's a deepdive.
+A post whose spine is an argument or an exploration rather than an artifact. Test: strip the code — if the argument still stands, it's an essay; if the post collapses, it's a blog.
 _Avoid_: opinion piece, article, blog post
-
-**Project post**:
-A post accounting for something the author built, optionally linked to a showcased project. Framed as "what I built and why"; a post that explains a technique independently of ownership is a deepdive.
-_Avoid_: project write-up, case study
 
 **Now**:
 A dated snapshot of what the author is working on, reading, and planning next.
 _Avoid_: status update, changelog
-
-**Series**:
-An ordered set of project posts that together form the canonical write-up for one project.
-_Avoid_: collection, sequence
-
-**Write-up**:
-The post or series that accounts for a showcased project, linked from that project's card. A series is the canonical write-up when one exists; otherwise the newest standalone project post is.
-_Avoid_: project doc, case study, article
 
 ## Publication states
 
@@ -37,8 +25,12 @@ _Avoid_: unpublished post, WIP
 ## Showcase
 
 **Project**:
-A piece of the author's work presented on the site, with or without a write-up.
+A piece of the author's work presented on the site, with or without linked blog posts.
 _Avoid_: portfolio item, entry
+
+**Linked post**:
+A blog or essay attached to a showcased project via its `project:` field.
+_Avoid_: project write-up, case study"
 
 ## Deployment
 

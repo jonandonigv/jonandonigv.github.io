@@ -1,0 +1,13 @@
+{{ define "title" }}Now{{ end }}
+{{ define "main" }}
+{{ $now := index (first 1 (where (where .Site.RegularPages "Section" "blog") "Params.type" "now").ByDate.Reverse) 0 }}
+{{ if $now }}
+  <article class="prose">
+    <h1>Now</h1>
+    <div class="meta">{{ $now.Date.Format "January 2, 2006" }}</div>
+    {{ $now.Content }}
+  </article>
+{{ else }}
+  <p>Nothing here yet.</p>
+{{ end }}
+{{ end }}
