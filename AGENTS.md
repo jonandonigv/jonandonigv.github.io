@@ -30,7 +30,11 @@ hugo --minify           # production build
 - Mock content lives in `content/` and must be removed before deployment.
 - Keep changes minimal and consistent with existing style.
 
-## Coding standards\n\nReviewer rules: `CODING_STANDARDS.md` (judgement calls not enforceable by a guardrail).
+## Coding standards
+
+Reviewer rules: `CODING_STANDARDS.md` (judgement calls not enforceable by a guardrail).
+
+## Non-negotiables
 
 - Accessibility: WCAG 2.2 AA. No focus-ring regressions, no horizontal scroll.
 - Security: no raw HTML injection; Hugo's goldmark renderer stays safe.
