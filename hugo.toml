@@ -6,6 +6,7 @@ theme = ""
 [params]
   author = "Jon Andoni Galdos"
   description = "Portfolio and blog."
+  intro = "I build distributed systems and write about how they work. This site is a small, fast, brutalist corner of the web — projects, essays, and notes. (Mock intro — replace before deploy.)"
   github = "https://github.com/jonandonigv"
   linkedin = "https://www.linkedin.com/in/jonandoni"
   email = "mailto:you@example.com"

@@ -6,7 +6,7 @@
   {{ if .Params.project }}
     <p class="meta">Project: <a href="{{ (printf "projects/%s/" .Params.project) | relURL }}">{{ .Params.project }}</a></p>
   {{ end }}
-  {{ .TableOfContents }}
+  <div class="toc">{{ .TableOfContents }}</div>
   {{ .Content }}
 </article>
 {{ end }}

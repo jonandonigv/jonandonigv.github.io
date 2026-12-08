@@ -5,7 +5,7 @@ summary: "A weekend voxel engine experiment in Rust."
 stack: [Rust, wgpu]
 repo: "https://github.com/jonandonigv/voxeltoy"
 live: "https://example.com/voxeltoy"
-featured: false
+featured: true
 status: archived
 ---
 

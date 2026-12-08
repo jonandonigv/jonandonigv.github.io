@@ -12,7 +12,33 @@ document.querySelectorAll('pre').forEach(pre => {
   pre.appendChild(btn);
 });
 
-// Highlight active TOC entry on scroll
+// Blog list client-side filtering (static site has no server-side query handling)
+const filterLinks = document.querySelectorAll('#blog-filters a');
+const postCards = document.querySelectorAll('#post-list .card');
+if (filterLinks.length && postCards.length) {
+  const applyFilter = (type) => {
+    postCards.forEach(card => {
+      card.style.display = (type === 'all' || card.dataset.type === type) ? '' : 'none';
+    });
+    filterLinks.forEach(a => a.classList.toggle('active', a.dataset.filter === type));
+  };
+  const params = new URLSearchParams(window.location.search);
+  const initial = params.get('type') || 'all';
+  applyFilter(initial);
+  filterLinks.forEach(a => {
+    a.addEventListener('click', (e) => {
+      // allow normal navigation for shareable URLs, but filter in place when same page
+      const t = a.dataset.filter;
+      if (window.location.pathname.endsWith('/blog/') || window.location.pathname.endsWith('/blog')) {
+        e.preventDefault();
+        const url = new URL(window.location.href);
+        if (t === 'all') url.searchParams.delete('type'); else url.searchParams.set('type', t);
+        history.replaceState(null, '', url);
+        applyFilter(t);
+      }
+    });
+  });
+}
 const tocLinks = document.querySelectorAll('.toc a');
 if (tocLinks.length) {
   const headings = [...document.querySelectorAll('.prose h2, .prose h3')];

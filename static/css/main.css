@@ -71,7 +71,7 @@ main { max-width: 1100px; margin: 0 auto; padding: 2rem 1.5rem; }
 /* Now */
 .now-block { border-left: 3px solid var(--accent); padding-left: 1rem; }
 
-@media (max-width: 768px) {
+/* Filters */\n.filters { display: flex; gap: 1rem; margin: 1.5rem 0; border-bottom: 1px solid var(--border); padding-bottom: .75rem; }\n.filters a { color: var(--muted); }\n.filters a.active { color: var(--fg); font-weight: 600; }\n.filters a:hover { color: var(--fg); text-decoration: none; }\n\n/* Hero intro */\n.hero .intro { font-size: 1.15rem; color: var(--fg); max-width: var(--max); margin: .75rem 0; }\n.hero .tagline { color: var(--muted); max-width: var(--max); }\n\n/* TOC active */\n.toc a.active { color: var(--accent); }\n\n/* TOC list */\n.toc nav { margin: 1rem 0; }\n.toc ul { margin: .5rem 0; }\n.toc li { margin: .25rem 0; }
   .site-header { flex-direction: column; gap: .75rem; }
   nav a { margin-left: .75rem; }
 }
