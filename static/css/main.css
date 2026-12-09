@@ -87,8 +87,10 @@ main { max-width: 1100px; margin: 0 auto; padding: 2rem 1rem; }
 .hero .tagline { color: var(--muted); max-width: var(--max); }
 .hero p { color: var(--muted); max-width: var(--max); }
 
-.columns { display: grid; gap: 2rem; grid-template-columns: 1fr; }
+.columns { display: grid; gap: 2rem; grid-template-columns: 1fr; align-items: stretch; }
+.col { display: flex; flex-direction: column; }
 .col h2 { font-size: 1rem; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); border-bottom: 1px solid var(--border); padding-bottom: .5rem; }
+.col > p:last-child { margin-top: auto; }
 .card { padding: 1rem 0; border-bottom: 1px solid var(--border); }
 .card h3 { margin: .25rem 0; font-size: 1.05rem; }
 .card .meta { color: var(--muted); font-size: .85rem; }
