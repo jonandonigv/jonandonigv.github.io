@@ -7,6 +7,6 @@
   <li><a href="{{ .Site.Params.github }}">GitHub</a></li>
   <li><a href="{{ .Site.Params.linkedin }}">LinkedIn</a></li>
   <li><a href="{{ .Site.Params.x }}">X / Twitter</a></li>
-  <li><a href="{{ .Site.Params.cv }}">CV (PDF)</a></li>
+  {{ with .Site.Params.cv }}<li><a href="{{ . }}">CV (PDF)</a></li>{{ end }}
 </ul>
 {{ end }}
