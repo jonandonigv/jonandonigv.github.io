@@ -24,6 +24,11 @@ jobs:
         run: |
           wget -O ${{ runner.temp }}/hugo.deb https://github.com/gohugoio/hugo/releases/download/v${HUGO_VERSION}/hugo_${HUGO_VERSION}_linux-amd64.deb
           sudo dpkg -i ${{ runner.temp }}/hugo.deb
+      - name: Check for placeholder params
+        run: |
+          if grep -nE 'you@example.com|yourhandle|Mock intro' hugo.toml; then
+            echo "Placeholder params found in hugo.toml"; exit 1
+          fi
       - name: Build
         run: hugo --minify --baseURL "${{ steps.pages.outputs.base_url }}/"
       - name: Upload artifact
