@@ -27,8 +27,8 @@ hugo --minify           # production build
 ## Conventions
 
 - Content files are Markdown with YAML frontmatter.
-- Mock content lives in `content/` and must be removed before deployment.
-- Keep changes minimal and consistent with existing style.
+- Authoring guide: `docs/authoring.md`.
+- Mock content lives in `content/` and must be removed before deployment. See `docs/deploy-checklist.md`.
 
 ## Coding standards
 
