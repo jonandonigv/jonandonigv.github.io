@@ -12,6 +12,7 @@ Before deploying (merging to `master`), confirm:
 - [ ] `content/blog/on-shipping-small.md`
 - [ ] `content/blog/now-feb-2026.md`
 - [ ] `content/now/_index.md` (if placeholder)
+- [ ] Keep `content/blog/_index.md` (structural section index; do not remove)
 
 ## Placeholder params removed
 - [ ] `hugo.toml` `params.intro` is real (not "Mock intro").
