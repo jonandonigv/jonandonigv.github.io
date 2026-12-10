@@ -22,25 +22,29 @@
   </div>
   {{ end }}
 
-  {{ if $blogs }}
   <div class="col">
     <h2>Recent posts</h2>
-    {{ range first 3 $blogs.ByDate.Reverse }}
-      {{ partial "card.html" . }}
+    {{ if $blogs }}
+      {{ range first 3 $blogs.ByDate.Reverse }}
+        {{ partial "card.html" . }}
+      {{ end }}
+    {{ else }}
+      {{ partial "empty-state.html" . }}
     {{ end }}
     <p><a href="{{ "blog/" | relURL }}">All posts →</a></p>
   </div>
-  {{ end }}
 
-  {{ if $essays }}
   <div class="col">
     <h2>Essays</h2>
-    {{ range first 3 $essays.ByDate.Reverse }}
-      {{ partial "card.html" . }}
+    {{ if $essays }}
+      {{ range first 3 $essays.ByDate.Reverse }}
+        {{ partial "card.html" . }}
+      {{ end }}
+    {{ else }}
+      {{ partial "empty-state.html" . }}
     {{ end }}
     <p><a href="{{ "blog/?type=essay" | relURL }}">All essays →</a></p>
   </div>
-  {{ end }}
 </div>
 
 {{/* Optional /now block */}}

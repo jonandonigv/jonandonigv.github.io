@@ -9,8 +9,12 @@
 </div>
 {{ $posts := where .Site.RegularPages "Section" "blog" }}
 <div class="post-list" id="post-list">
-{{ range $posts.ByDate.Reverse }}
-  {{ partial "card.html" . }}
+{{ if $posts }}
+  {{ range $posts.ByDate.Reverse }}
+    {{ partial "card.html" . }}
+  {{ end }}
+{{ else }}
+  {{ partial "empty-state.html" . }}
 {{ end }}
 </div>
 {{ end }}

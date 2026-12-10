@@ -95,6 +95,7 @@ main { max-width: 1100px; margin: 0 auto; padding: 2rem 1rem; }
 .card h3 { margin: .25rem 0; font-size: 1.05rem; }
 .card .meta { color: var(--muted); font-size: .85rem; }
 .card .stack { font-size: .8rem; color: var(--muted); }
+.empty-state { color: var(--muted); font-style: italic; margin: 1rem 0; }
 
 /* Projects grid */
 .projects-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 1.5rem; }
