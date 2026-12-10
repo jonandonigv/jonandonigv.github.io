@@ -10,11 +10,7 @@
 {{ $posts := where .Site.RegularPages "Section" "blog" }}
 <div class="post-list" id="post-list">
 {{ range $posts.ByDate.Reverse }}
-  <div class="card" data-type="{{ .Params.type }}">
-    <h3><a href="{{ .RelPermalink }}">{{ .Title }}</a></h3>
-    <div class="meta">{{ .Date.Format "Jan 2, 2006" }} · {{ .Params.type }} · {{ .ReadingTime }} min read</div>
-    <p>{{ .Params.summary }}</p>
-  </div>
+  {{ partial "card.html" . }}
 {{ end }}
 </div>
 {{ end }}
