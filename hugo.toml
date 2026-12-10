@@ -1,8 +1,6 @@
 baseURL = "https://jonandonigv.github.io/portfolio-site/"
 locale = "en-us"
 title = "Jon Andoni Galdos"
-theme = ""
-
 [params]
   author = "Jon Andoni Galdos"
   description = "Portfolio and blog."
