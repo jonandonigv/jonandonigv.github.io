@@ -16,11 +16,7 @@
   <div class="col">
     <h2>Featured projects</h2>
     {{ range first 3 $featured }}
-      <div class="card">
-        <h3><a href="{{ .RelPermalink }}">{{ .Title }}</a></h3>
-        <p>{{ .Params.summary }}</p>
-        <div class="meta">{{ delimit .Params.stack " · " }}</div>
-      </div>
+      {{ partial "card.html" . }}
     {{ end }}
     <p><a href="{{ "projects/" | relURL }}">All projects →</a></p>
   </div>
@@ -30,11 +26,7 @@
   <div class="col">
     <h2>Recent posts</h2>
     {{ range first 3 $blogs.ByDate.Reverse }}
-      <div class="card">
-        <h3><a href="{{ .RelPermalink }}">{{ .Title }}</a></h3>
-        <div class="meta">{{ .Date.Format "Jan 2, 2006" }} · {{ .ReadingTime }} min read</div>
-        <p>{{ .Params.summary }}</p>
-      </div>
+      {{ partial "card.html" . }}
     {{ end }}
     <p><a href="{{ "blog/" | relURL }}">All posts →</a></p>
   </div>
@@ -44,11 +36,7 @@
   <div class="col">
     <h2>Essays</h2>
     {{ range first 3 $essays.ByDate.Reverse }}
-      <div class="card">
-        <h3><a href="{{ .RelPermalink }}">{{ .Title }}</a></h3>
-        <div class="meta">{{ .Date.Format "Jan 2, 2006" }} · {{ .ReadingTime }} min read</div>
-        <p>{{ .Params.summary }}</p>
-      </div>
+      {{ partial "card.html" . }}
     {{ end }}
     <p><a href="{{ "blog/?type=essay" | relURL }}">All essays →</a></p>
   </div>

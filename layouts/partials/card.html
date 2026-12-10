@@ -1,0 +1,11 @@
+{{/* Render a simple content card. Interface: a page. */}}
+<div class="card"{{ with .Params.type }} data-type="{{ . }}"{{ end }}>
+  <h3><a href="{{ .RelPermalink }}">{{ .Title }}</a></h3>
+  {{ if eq .Section "projects" }}
+    <p>{{ .Params.summary }}</p>
+    <div class="meta">{{ delimit .Params.stack " · " }}</div>
+  {{ else }}
+    <div class="meta">{{ .Date.Format "Jan 2, 2006" }} · {{ .Params.type }} · {{ .ReadingTime }} min read</div>
+    <p>{{ .Params.summary }}</p>
+  {{ end }}
+</div>
