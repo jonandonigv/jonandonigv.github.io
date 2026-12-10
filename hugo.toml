@@ -1,4 +1,4 @@
-baseURL = "https://jonandonigv.github.io/portfolio-site/"
+baseURL = "https://jonandonigv.github.io/"
 locale = "en-us"
 title = "Jon Andoni Galdos"
 [params]
