@@ -22,8 +22,16 @@ Personal portfolio + blog. Static site built with **Hugo**, deployed to **GitHub
 hugo server -D          # dev server with drafts (:1313)
 hugo                    # build to public/
 hugo --minify           # production build
+bash scripts/check.sh    # placeholder check + build (mirrors CI)
 gh run list --workflow=hugo.yaml   # check deploy health
 ```
+
+Enable the local guardrail once after clone:
+```bash
+git config core.hooksPath .githooks
+```
+
+CI uses Hugo v0.171.2 (standard, non-extended build from the release deb). Match that version locally to avoid environment-specific build differences (e.g. empty `theme = ""`).
 
 ## Conventions
 
