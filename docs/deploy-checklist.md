@@ -19,6 +19,10 @@ Before deploying (merging to `master`), confirm:
 - [ ] `params.email`, `params.x`, `params.linkedin` are real (not `you@example.com` / `yourhandle` / `jonandoni`).
 - [ ] `params.cv` is set only if a CV PDF exists at the referenced path.
 
+## Repository / CI
+- [ ] Repository is public (or on a paid plan) — `gh repo view --json visibility`.
+- [ ] Latest `hugo.yaml` workflow run on `master` is green — `gh run list --workflow=hugo.yaml`.
+
 ## Build
 - [ ] `hugo --minify` succeeds with no warnings.
 - [ ] No horizontal scroll at 320 px; focus rings intact (WCAG 2.2 AA).

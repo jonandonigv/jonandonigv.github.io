@@ -22,6 +22,7 @@ Personal portfolio + blog. Static site built with **Hugo**, deployed to **GitHub
 hugo server -D          # dev server with drafts (:1313)
 hugo                    # build to public/
 hugo --minify           # production build
+gh run list --workflow=hugo.yaml   # check deploy health
 ```
 
 ## Conventions
